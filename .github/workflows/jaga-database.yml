@@ -1,0 +1,24 @@
+# Supabase gratis menidurkan database yang sepi selama 7 hari.
+# Tugas ini menyapanya sekali sehari supaya tetap menyala.
+name: Jaga database
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sapa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Panggil database
+        run: |
+          URL=$(sed -nE 's/^ *url: *"([^"]*)".*/\1/p' js/koneksi.js)
+          KUNCI=$(sed -nE 's/^ *kunci: *"([^"]*)".*/\1/p' js/koneksi.js)
+          if [ -z "$URL" ] || [ -z "$KUNCI" ]; then echo "js/koneksi.js belum diisi, dilewati."; exit 0; fi
+          curl --fail --silent --show-error --output /dev/null \
+            -H "apikey: $KUNCI" -H "Content-Type: application/json" \
+            -d '{"p_pengunjung":"00000000-0000-4000-8000-000000000000"}' \
+            "${URL%/}/rest/v1/rpc/ambil_statistik"
+          echo "Database menyala."

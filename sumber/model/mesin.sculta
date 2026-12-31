@@ -1,0 +1,12 @@
+# Mesin musik: bodi, layar, kenop, pad. Satuan meter, Z ke atas.
+def _rb(w, d, h, r, e) = box(w, d, h) | bevel(vertical, r, segs=10) | bevel(top_rim, e, segs=5)
+_sumur = box(0.70, 0.70, 0.30) | bevel(vertical, 0.13, segs=6)
+_layar = box(2.02, 0.66, 0.24) | bevel(vertical, 0.08, segs=6)
+_celah = box(0.05, 0.42, 0.2) | bevel(vertical, 0.024, segs=4)
+bodi = _rb(3.36, 4.34, 0.56, 0.34, 0.07) | bevel(bottom_rim, 0.05, segs=3) | cut(_sumur, at=[(-1.14 + 0.76*i, -1.76 + 0.76*j, 0.28) for i in range(4) for j in range(4)]) | cut(_layar, at=(-0.42, 1.62, 0.28)) | mat("bodi", color=(0.79, 0.85, 0.83), roughness=0.55) | smooth(40)
+alas = box(3.0, 3.96, 0.10) | bevel(vertical, 0.28, segs=8) | move(0, 0, -0.32) | mat("alas", color=(0.06, 0.19, 0.18), roughness=0.8) | smooth(40)
+kenop1 = cyl(0.20, 0.20, 48) | bevel(top_rim, 0.035, segs=4) | cut(cyl(0.018, 0.3, 10) | radial(24, r=0.205)) | cut(box(0.035, 0.16, 0.06), at=(0, 0.10, 0.10)) | move(0.98, 1.62, 0.37) | mat("kenop", color=(0.06, 0.19, 0.18), metallic=0.2, roughness=0.35) | smooth(35)
+kenop2 = cyl(0.13, 0.16, 40) | bevel(top_rim, 0.025, segs=4) | cut(cyl(0.014, 0.3, 10) | radial(18, r=0.134)) | move(1.40, 1.62, 0.35) | mat("kenop2", color=(1.0, 0.42, 0.31), roughness=0.4) | smooth(35)
+sekrup = cyl(0.045, 0.03, 24) | cut(box(0.07, 0.012, 0.03), at=(0, 0, 0.012)) | mat("logam", color=(0.75, 0.78, 0.77), metallic=1, roughness=0.28) | smooth(35)
+sekrup_semua = union([sekrup | move(x, y, 0.283) for (x, y) in [(-1.5, 1.98), (1.5, 1.98), (-1.5, -1.98), (1.5, -1.98)]])
+del("sekrup")

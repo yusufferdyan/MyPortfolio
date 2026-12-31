@@ -1,0 +1,5 @@
+badan = box(1.06, 2.20, 0.11) | bevel(vertical, 0.17, segs=14) | bevel(top_rim, 0.022, segs=4) | bevel(bottom_rim, 0.022, segs=4) | cut(box(1.00, 2.14, 0.02) | bevel(vertical, 0.145, segs=14), at=(0, 0, 0.055)) | mat("titanium", color=(0.42, 0.47, 0.46), metallic=1, roughness=0.32) | smooth(40)
+tombol = box(0.022, 0.24, 0.045) | bevel(all, 0.008, segs=2) | mat("titanium", color=(0.42, 0.47, 0.46), metallic=1, roughness=0.3) | smooth(40)
+tombol_semua = union([tombol | move(0.535, 0.42, 0), tombol | move(-0.535, 0.55, 0), tombol | move(-0.535, 0.25, 0)])
+del("tombol")
+kamera = box(0.44, 0.44, 0.05) | bevel(vertical, 0.12, segs=8) | move(-0.25, 0.80, -0.07) | mat("kamera", color=(0.10, 0.14, 0.14), metallic=0.4, roughness=0.3) | smooth(40)

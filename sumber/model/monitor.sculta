@@ -1,0 +1,4 @@
+bingkai = box(3.32, 2.17, 0.10) | bevel(vertical, 0.10, segs=10) | bevel(top_rim, 0.018, segs=3) | bevel(bottom_rim, 0.03, segs=4) | cut(box(3.24, 2.09, 0.03) | bevel(vertical, 0.075, segs=10), at=(0, 0, 0.05)) | mat("aluminium", color=(0.72, 0.76, 0.75), metallic=1, roughness=0.34) | smooth(40)
+punggung = box(1.5, 1.0, 0.12) | bevel(vertical, 0.2, segs=8) | bevel(bottom_rim, 0.05, segs=4) | move(0, -0.1, -0.10) | mat("aluminium", color=(0.72, 0.76, 0.75), metallic=1, roughness=0.4) | smooth(40)
+leher = box(0.44, 1.10, 0.07) | bevel(vertical, 0.03, segs=4) | move(0, -1.02, -0.19) | mat("aluminium", color=(0.72, 0.76, 0.75), metallic=1, roughness=0.34) | smooth(40)
+kaki = box(1.30, 0.07, 0.95) | bevel(all, 0.02, segs=2) | move(0, -1.56, -0.06) | mat("aluminium", color=(0.72, 0.76, 0.75), metallic=1, roughness=0.34) | smooth(40)

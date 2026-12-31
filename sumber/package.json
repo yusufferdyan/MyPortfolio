@@ -1,0 +1,11 @@
+{
+  "name": "portfolio-3d",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bangun": "esbuild gerak.js dunia.js --bundle --minify --format=iife --target=es2022 --legal-comments=none --outdir=../js/3d",
+    "model": "node model/bangun.mjs"
+  },
+  "dependencies": { "motion": "15.0.4", "sculta-3d": "0.6.0", "three": "0.188.0" },
+  "devDependencies": { "esbuild": "^0.28.0" }
+}
