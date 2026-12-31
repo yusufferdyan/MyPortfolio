@@ -264,7 +264,7 @@
         if (!(await adaTransparan(f))) return pesan("Latar foto ini belum dihapus. Pakai PNG atau WebP transparan.");
         sibuk = true; tambah.disabled = true; tambah.textContent = "Mengunggah…";
         const gambar = await unggah(f, "foto");
-        await simpanIsi({ ...isi, foto: [...isi.foto, { gambar, dalam: "" }] });
+        await simpanIsi({ ...isi, foto: [...isi.foto, { gambar }] });
         pesan("Foto ditambahkan");
       } catch (e) { pesan(e.tampil || terangkan(e)); }
       sibuk = false; gambarRuang();
@@ -272,7 +272,7 @@
     const tambah = h("button", { class: "tombol", type: "button", disabled: isi.foto.length >= 6, onclick: () => input.click() }, "Tambah foto");
     return [
       h("div", { class: "ruang-kepala" }, h("h2", {}, "Foto"), tambah, input),
-      h("p", { class: "petunjuk" }, "Foto berlatar transparan (PNG atau WebP) diubah menjadi sosok 3D yang bergantian maju. Paling pas tiga foto, paling banyak enam."),
+      h("p", { class: "petunjuk" }, "Foto berlatar transparan (PNG atau WebP) tampil di dunia 3D dan bergantian maju. Paling pas tiga foto, paling banyak enam."),
       isi.foto.length
         ? h("ul", { class: "daftar" }, isi.foto.map((f, i) => h("li", {},
           h("div", { class: "kecil" }, h("img", { src: f.gambar, alt: "" })),

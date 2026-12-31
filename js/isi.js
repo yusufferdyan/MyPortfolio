@@ -11,11 +11,11 @@ window.ISI = {
 
   tentang: "Aku membuat aplikasi untuk desa dan sekolah, dari website sampai Android. Di luar itu, aku membuat musik.",
 
-  // Foto berlatar transparan. "dalam" adalah peta kedalaman untuk relief 3D; bila kosong, dibuat otomatis.
+  // Foto berlatar transparan, tampil di mode 3D.
   foto: [
-    { gambar: "gambar/foto/foto-1.webp", dalam: "gambar/foto/foto-1-dalam.webp" },
-    { gambar: "gambar/foto/foto-2.webp", dalam: "gambar/foto/foto-2-dalam.webp" },
-    { gambar: "gambar/foto/foto-3.webp", dalam: "gambar/foto/foto-3-dalam.webp" },
+    { gambar: "gambar/foto/foto-1.webp" },
+    { gambar: "gambar/foto/foto-2.webp" },
+    { gambar: "gambar/foto/foto-3.webp" },
   ],
 
   aplikasi: [

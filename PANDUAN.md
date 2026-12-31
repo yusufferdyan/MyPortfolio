@@ -57,8 +57,7 @@ Buka `https://yusufferdyan.github.io/MyPortfolio/admin.html`, lalu masuk.
 
 - **Aplikasi** dan **Musik**: tambah, ubah, urutkan, hapus. Gambar otomatis diperkecil sebelum diunggah.
   Sampul lagu otomatis dipotong persegi dari tengah.
-- **Foto**: tambah, urutkan, atau hapus sosok 3D. Fotonya harus sudah berlatar transparan (PNG atau WebP).
-  Foto baru mendapat bentuk 3D otomatis yang lebih sederhana daripada tiga foto pertama, yang kedalamannya diatur satu per satu.
+- **Foto**: tambah, urutkan, atau hapus foto di dunia 3D. Fotonya harus sudah berlatar transparan (PNG atau WebP).
 - **Profil**: nama, kalimat pembuka, dan teks Tentang.
 - **Komentar**: sembunyikan atau hapus. Komentar baru langsung tampil tanpa menunggu persetujuan.
 

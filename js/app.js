@@ -1,5 +1,34 @@
+/* Layar memuat. Dijalankan paling awal supaya kemajuannya terlihat sejak detik pertama. */
+const Pemuat = (() => {
+  const el = document.getElementById("pemuat"), pads = [...el.querySelectorAll("i")], persen = document.getElementById("pemuat-persen");
+  const warna = ["#7FD8A4", "#FFBE2E", "#6DB5F2", "#F7A3C8", "#B9A7F5", "#FF6B4F"];
+  const latar = [...document.querySelectorAll("body > header, body > main")];
+  latar.forEach((x) => (x.inert = true));
+  el.addEventListener("wheel", (e) => e.preventDefault(), { passive: false });   // halaman di baliknya tidak ikut tergulir
+  let tuju = 0.05, kini = 0, selesai = false;
+  // Angka merayap menuju tahap berikutnya, tetapi tidak pernah melewatinya.
+  const jam = setInterval(() => {
+    kini += (tuju - kini) * 0.12;
+    persen.textContent = `${Math.round(kini * 100)}%`;
+    pads.forEach((p, i) => { if (!p.classList.contains("nyala") && kini * 16 > i + 0.4) { p.style.setProperty("--w", warna[(i * 5) % 6]); p.classList.add("nyala"); } });
+  }, 60);
+  return {
+    pesan: (t) => { document.getElementById("pemuat-pesan").textContent = t; },
+    maju: (v) => { tuju = Math.max(tuju, v); },
+    get selesai() { return selesai; },
+    tutup() {
+      if (selesai) return;
+      selesai = true; clearInterval(jam); persen.textContent = "100%";
+      latar.forEach((x) => (x.inert = false));
+      el.classList.add("selesai");
+      setTimeout(() => el.remove(), 900);
+    },
+  };
+})();
+
 (async () => {
   const { nama = "", kalimat = "", tentang = "", foto = [], aplikasi = [], musik = [] } = await Data.konten();
+  Pemuat.maju(0.14);
   const karya = [
     ...aplikasi.map((k) => ({ ...k, jenis: "aplikasi", unduh: "", tautan: Data.rapikanUrl(k.tautan) })),
     ...musik.map((k) => ({ ...k, jenis: "musik", unduh: k.audio })),
@@ -656,30 +685,43 @@
   };
   function gagal3D() {
     document.querySelector("canvas.dunia")?.remove();
-    document.documentElement.classList.remove("tiga-d", "memuat-3d");
+    document.documentElement.classList.remove("tiga-d");
     dunia = null;
   }
   async function mulai3D() {
+    try { await siapkan3D(); } finally { if (!Pemuat.selesai) { Pemuat.tutup(); pembukaan(); } }
+  }
+  async function siapkan3D() {
     const bisa = location.protocol.startsWith("http") && (navigator.gpu || document.createElement("canvas").getContext("webgl2"));
     $("mutu").hidden = !bisa;
     let mutu = Data.simpanan.baca("mutu-3d", null);
     if (mutu !== "mati") mutu = !mutu && (tenang.matches || navigator.connection?.saveData) ? "mati" : "3d";
     pilihMutu.value = mutu;
     if (!bisa || mutu === "mati") return;
-    document.documentElement.classList.add("memuat-3d");
+    Pemuat.pesan("Menyiapkan dunia 3D");
+    // Setelah beberapa detik, pengunjung boleh memilih langsung membaca tanpa menunggu.
+    let batal = false;
+    const lewati = $("pemuat-lewati"), jam = setTimeout(() => { lewati.hidden = false; }, 5000);
+    lewati.addEventListener("click", () => { batal = true; pilihMutu.value = "mati"; Pemuat.tutup(); pembukaan(); });
     try {
-      await new Promise((ok, no) => { const s = h("script", { src: "js/3d/dunia.js?v=2", onload: ok, onerror: no }); document.body.append(s); });
-      dunia = await Dunia.mulai({ mutu: "otomatis", wadah: document.body });
+      await new Promise((ok, no) => { const s = h("script", { src: "js/3d/dunia.js?v=3", onload: ok, onerror: no }); document.body.append(s); });
+      Pemuat.maju(0.24);
+      const siap3D = await Dunia.mulai({ mutu: "otomatis", wadah: document.body, kabar: Pemuat.maju });
+      clearTimeout(jam);
+      if (batal) { siap3D.henti(); siap3D.kanvas.remove(); return; }
+      dunia = siap3D;
       window.Situs.dunia = dunia;
       // Selama 3D disiapkan, tampilan biasa tetap bisa dipakai. Saat berganti, bagian yang sedang dibaca dipertahankan.
       const kunci = ["awal", "tentang", ...karya.map((k) => k.id), "penutup"];
       const jarak = (n) => { const e = window.Situs.elemen(n); if (!e || e.hidden) return Infinity; const r = e.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - innerHeight / 2); };
       const dibaca = scrollY > innerHeight * 0.4 ? kunci.reduce((a, b) => (jarak(b) < jarak(a) ? b : a)) : null;
-      document.documentElement.classList.replace("memuat-3d", "tiga-d");
+      document.documentElement.classList.add("tiga-d");
       pasJudul();
       if (dibaca) { const r = window.Situs.elemen(dibaca).getBoundingClientRect(); scrollTo({ top: scrollY + r.top + r.height / 2 - innerHeight / 2, behavior: "instant" }); }
       dunia.siap();
-      animate(dunia.kanvas, { opacity: [0, 1] }, { duration: 1.1, ease: "easeOut" });
+      dunia.kanvas.style.opacity = 1;
+      // Dua bingkai pertama digambar dulu di balik layar memuat, baru tirainya dibuka.
+      await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
       if (detail.open) kabarkan("detail", { id: location.hash.split("/")[1] });
       if (kini) segarkanPemutar();
       teksMasuk();
@@ -733,5 +775,5 @@
   muatStatistik();
   ikutiAlamat();
   addEventListener("resize", () => { pasJudul(); mulaiGambar(); });
-  document.fonts.ready.then(() => { pasJudul(); pembukaan(); mulai3D(); });
+  document.fonts.ready.then(() => { pasJudul(); mulai3D(); });
 })();

@@ -12,10 +12,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Instrument+Sans:wght@400..700&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=2">
-  <link rel="stylesheet" href="css/dunia.css?v=2">
+  <link rel="stylesheet" href="css/style.css?v=3">
+  <link rel="stylesheet" href="css/dunia.css?v=3">
 </head>
 <body>
+  <div class="pemuat" id="pemuat">
+    <div class="pemuat-ruang" aria-hidden="true"><div class="pemuat-papan"><i style="--n:0;--d:0"><b></b></i><i style="--n:1;--d:1"><b></b></i><i style="--n:2;--d:2"><b></b></i><i style="--n:3;--d:3"><b></b></i><i style="--n:4;--d:1"><b></b></i><i style="--n:5;--d:2"><b></b></i><i style="--n:6;--d:3"><b></b></i><i style="--n:7;--d:4"><b></b></i><i style="--n:8;--d:2"><b></b></i><i style="--n:9;--d:3"><b></b></i><i style="--n:10;--d:4"><b></b></i><i style="--n:11;--d:5"><b></b></i><i style="--n:12;--d:3"><b></b></i><i style="--n:13;--d:4"><b></b></i><i style="--n:14;--d:5"><b></b></i><i style="--n:15;--d:6"><b></b></i></div></div>
+    <p class="pemuat-teks" role="status"><span id="pemuat-pesan">Memuat</span> <span id="pemuat-persen" aria-hidden="true">0%</span></p>
+    <button class="pemuat-lewati" id="pemuat-lewati" type="button" hidden>Buka tanpa 3D</button>
+  </div>
   <a class="lewati" href="#isi">Langsung ke isi</a>
 
   <header class="pembuka">
@@ -75,13 +80,13 @@
   <dialog class="detail" id="detail" aria-labelledby="detail-judul"></dialog>
   <div class="pesan" id="pesan" role="status"></div>
 
-  <noscript><p style="padding:2rem">Aktifkan JavaScript di browser untuk melihat karya di halaman ini.</p></noscript>
+  <noscript><style>.pemuat { display: none !important; }</style><p style="padding:2rem">Aktifkan JavaScript di browser untuk melihat karya di halaman ini.</p></noscript>
 
-  <script src="js/isi.js?v=2"></script>
-  <script src="js/koneksi.js?v=2"></script>
-  <script src="js/data.js?v=2"></script>
-  <script src="js/suara.js?v=2"></script>
-  <script src="js/3d/gerak.js?v=2"></script>
-  <script src="js/app.js?v=2"></script>
+  <script src="js/isi.js?v=3"></script>
+  <script src="js/koneksi.js?v=3"></script>
+  <script src="js/data.js?v=3"></script>
+  <script src="js/suara.js?v=3"></script>
+  <script src="js/3d/gerak.js?v=3"></script>
+  <script src="js/app.js?v=3"></script>
 </body>
 </html>

@@ -27,16 +27,16 @@ import { sharpen } from "three/addons/tsl/display/SharpenNode.js";
 const { animate, motionValue, springValue } = window.Gerak;
 const Situs = window.Situs;
 const TINTA = "#10312F";
-const SEL = 1.32, KOLOM = 27, BARIS = 44;
+const SEL = 1.32, KOLOM = 25, BARIS = 36;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const jepit = THREE.MathUtils.clamp, campur = THREE.MathUtils.lerp;
 const halusLangkah = (t) => t * t * (3 - 2 * t);
 
 /* ---------- Mutu ---------- */
 const MUTU = {
-  tinggi: { gi: true, ao: true, sinar: 48, kabut: 14, dof: true, blur: 10, traa: true, pantul: 0.6, bayang: 4096, piksel: 8.3e6, dprMin: 1, relief: 220 },
-  sedang: { gi: false, ao: true, sinar: 30, kabut: 10, dof: true, blur: 6, traa: true, pantul: 0.4, bayang: 2048, piksel: 3.7e6, dprMin: 0.8, relief: 160 },
-  hemat: { gi: false, ao: false, sinar: 0, kabut: 6, dof: false, blur: 0, traa: false, pantul: 0.25, bayang: 1024, piksel: 1.3e6, dprMin: 0.7, relief: 90 },
+  tinggi: { gi: true, ao: true, sinar: 32, kabut: 10, dof: true, blur: 6, traa: true, pantul: 0.5, bayang: 2048, piksel: 8.3e6, dprMin: 0.8 },
+  sedang: { gi: false, ao: true, sinar: 22, kabut: 8, dof: true, blur: 0, traa: true, pantul: 0.35, bayang: 2048, piksel: 3.7e6, dprMin: 0.7 },
+  hemat: { gi: false, ao: false, sinar: 0, kabut: 5, dof: false, blur: 0, traa: false, pantul: 0.22, bayang: 1024, piksel: 1.3e6, dprMin: 0.65 },
 };
 
 /* ---------- Suasana per bagian: kabut, matahari, gradasi warna ---------- */
@@ -122,6 +122,8 @@ function teksturAir(n = 256) {
   return t;
 }
 const noise3 = teksturNoise3D(), airTekstur = teksturAir();
+// Noise siap pakai sekitar -1 sampai 1. Jauh lebih ringan daripada menghitungnya di setiap piksel.
+const noiseP = (p) => texture3D(noise3, p).r.sub(0.48).mul(2.6);
 
 /* ---------- Potongan shader ---------- */
 // Bump mapping dari tinggi prosedural, memakai turunan layar.
@@ -241,29 +243,18 @@ const matMuka = (() => {
   return m;
 })();
 
-// Relief foto: sisi depan memakai foto asli, sisi belakang siluet polos.
-function buatMatRelief() {
-  // Kedalaman didorong searah garis pandang kamera, jadi saat diam proporsinya persis foto asli.
-  // Kesan 3D muncul ketika sosoknya menoleh pelan atau kamera bergerak.
-  const tebal = 0.62, satu = (depan) => {
-    const m = depan ? new THREE.MeshPhysicalNodeMaterial({ roughness: 0.62, sheen: 0.4, sheenRoughness: 0.5 }) : new THREE.MeshStandardNodeMaterial({ roughness: 0.6, side: THREE.BackSide });
-    const peta = petaObjek("dalam", false), dalam = (c) => peta.sample(c).r, t = nilaiObjek("tinggi"), l = nilaiObjek("lebar");
-    const z = dalam(uv()).mul(depan ? tebal : -tebal * 0.4), py = nilaiObjek("pusatY"), susut = float(1).sub(z.div(nilaiObjek("jarak")));
-    m.positionNode = vec3(positionLocal.x.mul(susut), positionLocal.y.sub(py).mul(susut).add(py), z);
-    m.opacityNode = petaObjek("topeng", false).r; m.alphaTest = 0.5;
-    const p = 1.6 / 512, dx = dalam(uv().add(vec2(p, 0))).sub(dalam(uv().sub(vec2(p, 0)))), dy = dalam(uv().add(vec2(0, p))).sub(dalam(uv().sub(vec2(0, p))));
-    const k = -tebal / (2 * p) * 0.3, n = normalize(vec3(dx.mul(k).div(l), dy.mul(k).div(t), depan ? 1 : -1));
-    m.normalNode = transformNormalToView(n);
-    if (!depan) { m.mrtNode = mrt({ velocity: kecepatanDiam }); m.colorNode = color(TINTA); return m; }
-    const foto = petaObjek("foto").rgb, siluet = pow(clamp(float(1).sub(n.z.abs())), 2.4);
-    m.mrtNode = mrt({ emissive: vec4(0, 0, 0, 1), velocity: kecepatanDiam });
-    m.colorNode = foto.mul(0.72);
-    m.emissiveNode = foto.mul(0.4).add(u.sinar.mul(siluet).mul(0.05));
-    return m;
-  };
-  return { depan: satu(true), belakang: satu(false) };
-}
-const matRelief = buatMatRelief();
+// Foto: potongan datar yang kaku. Bentuknya tidak pernah diubah shader, jadi wajah dan badan tidak bisa meregang.
+const matFoto = (() => {
+  const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.7 });
+  const foto = petaObjek("foto").rgb, a = petaObjek("topeng", false).r;
+  // Tepi dipertajam menjadi selebar satu piksel, lalu dihaluskan oleh anti-aliasing.
+  m.opacityNode = clamp(a.sub(0.5).div(max(a.fwidth(), 0.0001)).add(0.5));
+  m.colorNode = foto.mul(0.72);
+  m.emissiveNode = foto.mul(0.42);
+  // Tidak ikut bloom dan cahaya pantulan layar, supaya kulit bersih dari bintik.
+  m.mrtNode = mrt({ emissive: vec4(0, 0, 0, 1), diffuseColor: vec4(0, 0, 0, 1) });
+  return m;
+})();
 
 /* ---------- Bentuk bantu ---------- */
 function bidangBulat(l, t, r) {
@@ -323,16 +314,19 @@ function labelPad(x, k) {
 }
 
 /* ====================================================================== */
-export async function mulai({ mutu: mutuAwal, wadah }) {
+export async function mulai({ mutu: mutuAwal, wadah, kabar = () => {} }) {
   const catatan = {}; let tandaT = performance.now();
   const catat = (n) => { const k = performance.now(); catatan[n] = Math.round(k - tandaT); tandaT = k; };
   const renderer = new THREE.WebGPURenderer({ antialias: false, forceWebGL: new URLSearchParams(location.search).has("webgl") });
   await renderer.init();
   const webgpu = Boolean(renderer.backend.isWebGPUBackend);
-  let namaMutu = mutuAwal === "otomatis" ? (matchMedia("(pointer: coarse)").matches || !webgpu ? "hemat" : "tinggi") : mutuAwal;
-  const otomatis = mutuAwal === "otomatis";
+  const otomatis = mutuAwal === "otomatis", gpu = renderer.backend.device?.adapterInfo;
+  // GPU terpisah mulai dari mutu tinggi, GPU bawaan laptop dari sedang, HP dan WebGL dari hemat.
+  const kuatkah = gpu && (gpu.vendor === "nvidia" || (gpu.vendor === "amd" && /rdna/.test(gpu.architecture)));
+  let namaMutu = !otomatis ? mutuAwal : matchMedia("(pointer: coarse)").matches || !webgpu || navigator.deviceMemory <= 4 ? "hemat" : kuatkah ? "tinggi" : "sedang";
   let mutu = MUTU[namaMutu];
 
+  const pewaktu = new THREE.GPUTimer(renderer);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = true;
@@ -353,7 +347,7 @@ export async function mulai({ mutu: mutuAwal, wadah }) {
 
   /* ---------- Cahaya: matahari berbayang, langit, pantulan lingkungan ---------- */
   const matahari = new THREE.DirectionalLight("#ffffff", 1);
-  matahari.castShadow = true;
+  matahari.castShadow = true; matahari.shadow.autoUpdate = false;
   matahari.shadow.mapSize.set(mutu.bayang, mutu.bayang);
   Object.assign(matahari.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 70 });
   matahari.shadow.radius = 3; matahari.shadow.normalBias = 0.045; matahari.shadow.bias = -0.0004;
@@ -379,7 +373,7 @@ export async function mulai({ mutu: mutuAwal, wadah }) {
     adegan.environmentIntensity = 0.55;
   }
 
-  catat("perender");
+  catat("perender"); kabar(0.3);
   /* ---------- Model Sculta ---------- */
   const pemuat = new GLTFLoader();
   const [gMesin, gPad, gPonsel, gMonitor, gPiringan, gPilar] = await Promise.all(["mesin", "pad", "ponsel", "monitor", "piringan", "pilar"].map((n) => pemuat.loadAsync(`3d/${n}.glb`).then((g) => g.scene)));
@@ -390,7 +384,7 @@ export async function mulai({ mutu: mutuAwal, wadah }) {
   // Model datar (Sculta Z ke atas) ditegakkan menghadap kamera.
   const tegak = (g) => { const w = new THREE.Group(), i = g.clone(); i.rotation.x = Math.PI / 2; w.add(i); return w; };
 
-  catat("model");
+  catat("model"); kabar(0.42);
   /* ---------- Ladang pilar: instancing ---------- */
   const jumlah = KOLOM * BARIS, asal = new Float32Array(jumlah * 4), atAsal = new THREE.InstancedBufferAttribute(asal, 4);
   atAsal.setUsage(THREE.DynamicDrawUsage);
@@ -399,7 +393,7 @@ export async function mulai({ mutu: mutuAwal, wadah }) {
     const m = new THREE.MeshStandardNodeMaterial();
     const a = instan ? attribute("asal", "vec4") : vec4(0, 0, 0, 0.3);
     const p = positionGeometry.add(vec3(a.x, a.w.mul(31), a.y));
-    const besar = mx_fractal_noise_float(p.mul(vec3(1.1, 2.2, 1.1)), 3), halus = mx_noise_float(p.mul(34));
+    const besar = noiseP(p.mul(vec3(0.27, 0.54, 0.27))), halus = noiseP(p.mul(2.1));
     const basah = smoothstep(0.3, 0.02, positionWorld.y);
     const dasar = mix(color("#6F8C86"), color("#A9BDB6"), a.w).mul(besar.mul(0.3).add(1)).mul(halus.mul(0.14).add(1));
     m.colorNode = mix(dasar, dasar.mul(color("#4E6B60")), basah);
@@ -446,7 +440,7 @@ export async function mulai({ mutu: mutuAwal, wadah }) {
 
   /* ---------- Dasar kolam dan air: pantulan planar, pembiasan, kaustik ---------- */
   const lantai = new THREE.Mesh(new THREE.PlaneGeometry(110, 110).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ roughness: 0.95 }));
-  lantai.material.colorNode = mix(color("#3E5F59"), color("#7E9A8E"), mx_fractal_noise_float(positionWorld.xz.mul(0.7), 3).mul(0.5).add(0.5)).mul(mx_noise_float(positionWorld.xz.mul(14)).mul(0.12).add(1));
+  lantai.material.colorNode = mix(color("#3E5F59"), color("#7E9A8E"), noiseP(positionWorld.mul(0.18)).mul(0.5).add(0.5)).mul(noiseP(positionWorld.mul(0.9)).mul(0.12).add(1));
   lantai.position.y = -1.5; lantai.receiveShadow = true;
   adegan.add(lantai);
 
@@ -553,53 +547,27 @@ export async function mulai({ mutu: mutuAwal, wadah }) {
     return { isi, l: 3.7, t: 2.9, cakram, dasar: [1.75, 0.9], geser: motionValue(0.5) };
   }
 
-  // Foto berlatar transparan menjadi relief 3D: titik mesh didorong oleh peta kedalaman.
-  async function relief(f) {
-    const [g, d] = await Promise.all([muatGambar(f.gambar), muatGambar(f.dalam)]);
+  async function siapkanFoto(f) {
+    const g = await muatGambar(f.gambar);
     if (!g) return null;
-    const L = 1024, T = Math.round((L * g.naturalHeight) / g.naturalWidth);
+    const L = Math.min(1024, g.naturalWidth), T = Math.round((L * g.naturalHeight) / g.naturalWidth);
     // Warna tepi dilebarkan ke luar supaya tidak muncul garis gelap di pinggir potongan.
     const cw = kanvas(L, T), x = cw.getContext("2d");
     for (const b of [24, 10, 4, 1.5]) { x.filter = `blur(${b}px)`; for (let i = 0; i < 4; i++) x.drawImage(g, 0, 0, L, T); }
     x.filter = "none"; x.drawImage(g, 0, 0, L, T);
-    const cd = kanvas(L / 2, Math.round(T / 2)), y = cd.getContext("2d", { willReadFrequently: true });
-    const ca = kanvas(cd.width, cd.height), z = ca.getContext("2d", { willReadFrequently: true });
-    z.drawImage(g, 0, 0, cd.width, cd.height);
-    const alfa = z.getImageData(0, 0, cd.width, cd.height);
-    let kedalaman;
-    if (d) { y.drawImage(d, 0, 0, cd.width, cd.height); kedalaman = y.getImageData(0, 0, cd.width, cd.height).data; }
-    else {
-      // Tanpa peta kedalaman: siluet digembungkan dari tepi ke tengah.
-      const buram = [6, 16, 38].map((b) => { const c = kanvas(cd.width, cd.height), q = c.getContext("2d", { willReadFrequently: true }); q.filter = `blur(${b}px)`; q.drawImage(g, 0, 0, cd.width, cd.height); return q.getImageData(0, 0, cd.width, cd.height).data; });
-      kedalaman = new Uint8ClampedArray(alfa.data.length);
-      for (let i = 0; i < kedalaman.length; i += 4) kedalaman[i] = 255 * 0.75 * Math.sqrt(jepit((buram[0][i + 3] + buram[1][i + 3] + buram[2][i + 3]) / 765 * 1.6 - 0.6, 0, 1));
-    }
-    const gab = alfa.data;
-    for (let i = 0; i < gab.length; i += 4) { gab[i + 1] = gab[i + 3]; gab[i] = kedalaman[i]; gab[i + 2] = 0; gab[i + 3] = 255; }
-    y.putImageData(alfa, 0, 0);
-    const tWarna = teksturKanvas(cw), tDalam = new THREE.CanvasTexture(cd);
-    tDalam.minFilter = tDalam.magFilter = THREE.LinearFilter; tDalam.generateMipmaps = false;
-    // Topeng dibaca dari gambar penuh supaya tepi rambut tetap tajam.
-    const cm = kanvas(L, T), q = cm.getContext("2d"); q.fillStyle = "#000"; q.fillRect(0, 0, L, T);
-    q.globalCompositeOperation = "source-over";
-    const ct = kanvas(L, T), r = ct.getContext("2d"); r.drawImage(g, 0, 0, L, T); r.globalCompositeOperation = "source-in"; r.fillStyle = "#fff"; r.fillRect(0, 0, L, T); q.drawImage(ct, 0, 0);
-    const tTopeng = new THREE.CanvasTexture(cm); tTopeng.anisotropy = 8;
-
-    const t = 3.7, l = t * (L / T), seg = mutu.relief;
-    const gp = new THREE.PlaneGeometry(l, t, Math.round(seg * (L / T)), seg);
-    const buat = (depan) => {
-      const mesh = new THREE.Mesh(gp, depan ? matRelief.depan : matRelief.belakang);
-      Object.assign(mesh.userData, { foto: tWarna, dalam: tDalam, topeng: tTopeng, tinggi: t, lebar: l, pusatY: 0, jarak: 8 });
-      mesh.castShadow = depan; mesh.receiveShadow = depan; mesh.frustumCulled = false;
-      return mesh;
-    };
-    const w = new THREE.Group(), muka = buat(true); w.add(muka, buat(false));
+    const cm = kanvas(L, T), q = cm.getContext("2d"), ct = kanvas(L, T), c = ct.getContext("2d");
+    c.drawImage(g, 0, 0, L, T); c.globalCompositeOperation = "source-in"; c.fillStyle = "#fff"; c.fillRect(0, 0, L, T);
+    q.fillStyle = "#000"; q.fillRect(0, 0, L, T); q.drawImage(ct, 0, 0);
+    const topeng = new THREE.CanvasTexture(cm); topeng.anisotropy = 8;
+    const t = 3.7, l = t * (L / T), w = new THREE.Mesh(new THREE.PlaneGeometry(l, t), matFoto);
+    Object.assign(w.userData, { foto: teksturKanvas(cw), topeng });
+    w.castShadow = w.receiveShadow = true; w.frustumCulled = false;
     return { w, l, t };
   }
 
   let foto = null;
   if (Situs.foto.length) {
-    const semua = (await Promise.all(Situs.foto.map(relief))).filter(Boolean);
+    const semua = (await Promise.all(Situs.foto.map(siapkanFoto))).filter(Boolean);
     if (semua.length) {
       const grup = new THREE.Group(); semua.forEach((r) => grup.add(r.w));
       foto = { grup, semua, putar: motionValue(0), giliran: 0, berikut: 5 };
@@ -615,7 +583,7 @@ export async function mulai({ mutu: mutuAwal, wadah }) {
     stasiun.push({ ...p, kunci: k.id, jenis: k.jenis, grup, tengah: y0 + p.t / 2, sisi: i % 2 ? -1 : 1, suasana: k.jenis === "musik" ? "musik" : "aplikasi", warna: k.warna });
   });
 
-  catat("gambar");
+  catat("gambar"); kabar(0.58);
   // Ekualiser melingkar dari pad kecil, mengitari piringan yang sedang diputar.
   const NBAR = 56, eq = new THREE.InstancedMesh(geoPad, new THREE.MeshStandardNodeMaterial({ roughness: 0.5 }), NBAR), uEq = uniform(new THREE.Color("#FF6B4F"));
   eq.material.colorNode = uEq.mul(0.5); eq.material.emissiveNode = uEq.mul(smoothstep(0.0, 1.2, positionWorld.y).mul(2.2).add(0.15)); eq.frustumCulled = false; eq.visible = false;
@@ -653,7 +621,7 @@ export async function mulai({ mutu: mutuAwal, wadah }) {
       const g = bingkai(s); z -= g.d + 3.6;
       const hp = g.hp, x = hp ? 0 : s.sisi * 2.15;
       s.x = x; s.z = z; s.grup.position.set(x, 0, z); s.yaw = hp ? 0 : -s.sisi * 0.24; if (s.jenis !== "foto") s.grup.rotation.y = s.yaw;
-      pulau.push({ x, z, l: s.jenis === "foto" ? 2.4 : s.dasar[0] / 2 + 0.2, t: s.jenis === "foto" ? 1.9 : s.dasar[1] / 2 + 0.2 });
+      pulau.push({ x, z, l: s.jenis === "foto" ? 3.5 : s.dasar[0] / 2 + 0.2, t: s.jenis === "foto" ? 2.3 : s.dasar[1] / 2 + 0.2 });
       titik.push(pasang(s, x, z, { kunci: s.kunci, suasana: s.suasana, aksen: s.warna }));
       s.dekat = pasang(s, x, z, { kunci: s.kunci, suasana: s.suasana, aksen: s.warna }, true);
     }
@@ -716,6 +684,8 @@ export async function mulai({ mutu: mutuAwal, wadah }) {
   let buang = [], lintasan = null;
   function bangunPipa() {
     buang.forEach((n) => n.dispose?.()); buang = [];
+    // Tepi foto: butiran yang dirata-ratakan TRAA, atau cakupan MSAA bila TRAA tidak dipakai.
+    matFoto.alphaHash = mutu.traa; matFoto.alphaToCoverage = !mutu.traa; matFoto.alphaTest = mutu.traa ? 0 : 0.01; matFoto.needsUpdate = true;
     pantul.reflector.resolutionScale = mutu.pantul;
     if (!matahari.shadow.map) {
       // Berkas cahaya membaca peta bayangan, jadi petanya harus sudah ada saat rangkaian disusun.
@@ -788,20 +758,21 @@ export async function mulai({ mutu: mutuAwal, wadah }) {
     let tampil = renderOutput(vec4(akhir.max(0).mul(sudut), 1), renderer.toneMapping, renderer.outputColorSpace);
     tampil = vec4(vibrance(tampil.rgb, 0.14), 1);
     if (mutu.traa) { tampil = sharpen(tampil, 0.2); buang.push(tampil); }
-    const butir = fract(sin(dot(screenCoordinate.add(u.waktu.mul(61)), vec2(12.9898, 78.233))).mul(43758.5453)).sub(0.5).mul(0.016);
+    // Dithering sangat halus supaya gradasi langit tidak bergaris.
+    const butir = interleavedGradientNoise(screenCoordinate).sub(0.5).div(255);
     pipa.outputNode = vec4(tampil.rgb.add(butir), 1);
     pipa.needsUpdate = true;
   }
 
   /* ---------- Ukuran dan resolusi adaptif ---------- */
-  let skala = 1, sampel = [], tenang = 0;
+  let skala = 1, sampel = [], tenang = 0, beban = 0;
   function ukur() {
     const l = innerWidth, t = innerHeight;
     kamera.aspect = l / t; kamera.fov = l / t < 0.95 ? 42 : 35; kamera.updateProjectionMatrix();
     renderer.setSize(l, t, false); aturPiksel(); tataLetak(); bacaGulir();
   }
   // Dipanggil app.js setelah tata letak 3D dipasang, agar kamera langsung berada di bagian yang sedang dibaca.
-  function siap() { ukur(); jalan.jump(tuju.get()); lalu = 0; renderer.setAnimationLoop(putaran); }
+  function siap() { ukur(); jalan.jump(tuju.get()); lalu = 0; bingkaiSatu(0.016); renderer.setAnimationLoop(putaran); }
   function aturPiksel() {
     const penuh = Math.min(devicePixelRatio, 3, Math.sqrt(mutu.piksel / (innerWidth * innerHeight)));
     renderer.setPixelRatio(Math.max(mutu.dprMin * 0.7, penuh * skala));
@@ -811,15 +782,18 @@ export async function mulai({ mutu: mutuAwal, wadah }) {
     matahari.shadow.mapSize.set(mutu.bayang, mutu.bayang);
     aturPiksel(); bangunPipa();
   }
-  function pantau(dt) {
-    if (!otomatis || dt > 0.2 || dt <= 0) return;     // jeda panjang berarti tab tersembunyi, bukan GPU lambat
-    sampel.push(dt); if (sampel.length < 50) return;
-    sampel.sort((a, b) => a - b); const m = sampel[25]; sampel = [];
+  // Pengatur beban: waktu GPU per bingkai dijaga di bawah 13,5 ms agar 60 fps tercapai.
+  // Ambangnya tidak lebih ketat, karena GPU yang sedang santai menurunkan kecepatannya sendiri untuk menghemat daya.
+  function pantau(ms) {
+    if (!otomatis || !(ms > 0)) return;
+    sampel.push(ms); if (sampel.length < 5) return;
+    const m = sampel.sort((a, b) => a - b)[2]; sampel = [];
+    beban = m;
     if (tenang-- > 0) return;
-    if (m > 1 / 42) {
-      if (skala > 0.62) { skala *= 0.86; aturPiksel(); tenang = 1; }
-      else if (namaMutu !== "hemat") { gantiMutu(namaMutu === "tinggi" ? "sedang" : "hemat"); tenang = 2; }
-    } else if (m < 1 / 58 && skala < 1) { skala = Math.min(1, skala * 1.08); aturPiksel(); tenang = 3; }
+    if (m > 13.5) {
+      if (skala > 0.6) { skala = Math.max(0.6, skala * Math.max(0.75, Math.sqrt(11 / m))); aturPiksel(); tenang = 1; }
+      else if (namaMutu !== "hemat") { gantiMutu(namaMutu === "tinggi" ? "sedang" : "hemat"); tenang = 3; }
+    } else if (m < 9.5 && skala < 1) { skala = Math.min(1, skala * 1.1); aturPiksel(); tenang = 4; }
   }
 
   /* ---------- Interaksi ---------- */
@@ -904,15 +878,13 @@ export async function mulai({ mutu: mutuAwal, wadah }) {
     }
     const hp = kamera.aspect < 0.95, g = foto.grup.position;
     foto.semua.forEach((r, i) => {
-      const a = ((i - foto.putar.get()) / n) * Math.PI * 2, depan = (Math.cos(a) + 1) / 2, s = campur(0.9, 1.04, depan);
-      const x = hp ? Math.sin(a) * 1.15 : Math.sin(a) * 1.9 + Math.max(0, Math.sin(a)) * 0.5, z = Math.cos(a) * 1.25 - 0.45;
-      const y = (r.t * s) / 2 - 0.3 + Math.sin(t * 0.9 + i * 2.1) * 0.045 - (1 - depan) * 0.1;
-      r.w.position.set(x, y, z); r.w.scale.setScalar(s);
-      // Selalu menghadap kamera. Ayunannya kecil, cukup untuk memperlihatkan kedalaman tanpa menyempitkan badan.
-      const dx = kamera.position.x - (g.x + x), dz = kamera.position.z - (g.z + z), hadap = Math.atan2(dx, dz);
-      r.w.rotation.set(0, hadap + Math.sin(t * 0.75 + i * 1.7) * 0.085 + hMouse.x * 0.07, Math.sin(t * 0.5 + i) * 0.008, "YXZ");
-      const jarak = Math.hypot(dx, dz) / s, pusat = (kamera.position.y - (g.y + y)) / s;
-      for (const m of r.w.children) { m.userData.jarak = jarak; m.userData.pusatY = pusat; }
+      const a = ((i - foto.putar.get()) / n) * Math.PI * 2, depan = (Math.cos(a) + 1) / 2, s = campur(0.9, 1.0, depan);
+      const x = hp ? Math.sin(a) * 1.2 : Math.sin(a) * 1.95 + Math.max(0, Math.sin(a)) * 0.6, z = Math.cos(a) * 1.25 - 0.45;
+      // Seluruh sosok bergerak sebagai satu benda: naik-turun pelan di air dan bertukar tempat.
+      r.w.position.set(x, (r.t * s) / 2 - 0.3 + Math.sin(t * 0.9 + i * 2.1) * 0.05 - (1 - depan) * 0.1, z);
+      r.w.scale.setScalar(s);
+      // Selalu tepat menghadap kamera, tanpa ayunan, sehingga proporsinya tidak pernah berubah.
+      r.w.rotation.y = Math.atan2(kamera.position.x - (g.x + x), kamera.position.z - (g.z + z));
     });
   }
 
@@ -926,17 +898,50 @@ export async function mulai({ mutu: mutuAwal, wadah }) {
     await renderer.backend.device?.queue?.onSubmittedWorkDone();
     for (const [o, v, f] of lama) { o.visible = v; o.frustumCulled = f; }
   }
-  let lalu = 0, berhenti = false;
-  function bingkaiSatu(dt) { maju(dt); pipa.render(); }
+  let lalu = 0, hitung = 0, berhenti = false, terakhirAktif = performance.now();
+  for (const n of ["pointermove", "pointerdown", "wheel", "scroll", "keydown", "touchmove"]) addEventListener(n, () => { terakhirAktif = performance.now(); }, { passive: true });
+  function bingkaiSatu(dt) { maju(dt); if (hitung % 2 === 0) matahari.shadow.needsUpdate = true; pipa.render(); }
   const bingkaiUji = (dt) => { renderer._nodes?.nodeFrame?.update(); bingkaiSatu(dt); };   // untuk pengujian di luar putaran utama
-  catat("susun"); await panaskan(); catat("shader");
-  bingkaiSatu(0.016);
-  const putaran = (ms) => { const dt = lalu ? (ms - lalu) / 1000 : 0.016; lalu = ms; pantau(dt); bingkaiSatu(Math.min(dt, 0.05)); };
+  // Satu bingkai dengan waktu GPU-nya. Browser tanpa pewaktu GPU memakai jarak antarbingkai.
+  function bingkaiTerukur(dt) {
+    pewaktu.begin(); bingkaiSatu(dt);
+    pewaktu.end().then((h) => pantau(h ? h.delta : dt > 0.2 ? 0 : dt * 1000 > 21 ? 16 : 8), () => {});
+  }
+  // Sebelum ditampilkan: beberapa bingkai diukur, lalu mutu dan resolusi langsung disesuaikan dengan perangkat ini.
+  async function sesuaikan() {
+    if (!otomatis) return;
+    for (let putaranKe = 0; putaranKe < 2; putaranKe++) {
+      const a = [], batas = performance.now() + 900;
+      for (let i = 0; i < 9 && performance.now() < batas; i++) {
+        await new Promise(requestAnimationFrame);
+        renderer._nodes?.nodeFrame?.update();
+        pewaktu.begin(); bingkaiSatu(0.016);
+        pewaktu.end().then((h) => h && a.push(h.delta), () => {});
+      }
+      await new Promise((ok) => setTimeout(ok, 40));
+      if (a.length < 3) return;
+      const m = a.sort((x, y) => x - y)[a.length >> 1]; beban = m;
+      if (m > 26 && namaMutu !== "hemat") { gantiMutu(namaMutu === "tinggi" ? "sedang" : "hemat"); continue; }
+      if (m > 13.5) { skala = jepit(Math.sqrt(11 / m), 0.6, 1); aturPiksel(); }
+      return;
+    }
+  }
+  catat("susun"); kabar(0.66); await panaskan(); catat("shader"); kabar(0.92);
+  bingkaiSatu(0.016); await sesuaikan(); catat("ukur"); kabar(1);
+  const putaran = (ms) => {
+    // Paling banyak sekitar 60 bingkai per detik, termasuk di layar 120 atau 144 Hz. Kerja GPU berkurang tanpa terasa bedanya.
+    // Saat halaman didiamkan atau jendelanya tidak dipakai, cukup setengahnya.
+    if (document.hidden) { lalu = 0; return; }
+    const santai = !aktifLagu && (ms - terakhirAktif > 6000 || !document.hasFocus());
+    if (lalu && ms - lalu < (santai ? 29 : 12.5)) return;
+    const dt = Math.min(lalu ? (ms - lalu) / 1000 : 0.016, 0.05); lalu = ms;
+    if (++hitung % 8 === 0) bingkaiTerukur(dt); else bingkaiSatu(dt);
+  };
   renderer.onDeviceLost = (info) => { if (berhenti) return; berhenti = true; renderer.setAnimationLoop(null); console.warn("GPU terputus:", info); document.dispatchEvent(new CustomEvent("dunia:gagal")); };
 
   return {
-    siap, kanvas: renderer.domElement, padDi, renderer, kamera, adegan, u, stasiun, titik: () => titik, langkah: bingkaiUji, ukurGPU: async (n = 40) => { const q = renderer.backend.device?.queue, t = performance.now(); for (let i = 0; i < n; i++) { bingkaiUji(0.016); if (i % 2) await q?.onSubmittedWorkDone(); } await q?.onSubmittedWorkDone(); return +((performance.now() - t) / n).toFixed(2); }, aturSkala: (v) => { skala = v; aturPiksel(); }, jeda: (v) => renderer.setAnimationLoop(v ? null : putaran), loncat: (n) => { jalan.jump(n); }, gantiMutu,
-    info: () => ({ webgpu, waktu: catatan, mutu: namaMutu, skala, versi: THREE.REVISION, piksel: renderer.getDrawingBufferSize(new THREE.Vector2()).toArray(), segitiga: renderer.info.render.triangles, panggilan: renderer.info.render.drawCalls }),
+    siap, henti: () => { berhenti = true; renderer.setAnimationLoop(null); renderer.dispose(); }, kanvas: renderer.domElement, padDi, renderer, kamera, adegan, u, stasiun, titik: () => titik, langkah: bingkaiUji, aturSkala: (v) => { skala = v; aturPiksel(); }, jeda: (v) => renderer.setAnimationLoop(v ? null : putaran), loncat: (n) => { jalan.jump(n); }, gantiMutu,
+    info: () => ({ webgpu, waktu: catatan, mutu: namaMutu, skala, beban, gpu: gpu && `${gpu.vendor} ${gpu.architecture}`, versi: THREE.REVISION, piksel: renderer.getDrawingBufferSize(new THREE.Vector2()).toArray(), segitiga: renderer.info.render.triangles, panggilan: renderer.info.render.drawCalls }),
   };
 }
 window.Dunia = { mulai };

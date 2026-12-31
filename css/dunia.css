@@ -1,7 +1,5 @@
 /* Tata letak saat dunia 3D aktif. Kelas "tiga-d" dipasang js/app.js setelah 3D siap. */
 html.tiga-d { background: #12393A; }
-.memuat-3d .mutu::before { content: "Menyiapkan 3D"; font-weight: 600; margin-right: .5rem; animation: kedip 1.4s ease-in-out infinite; }
-@keyframes kedip { 50% { opacity: .35; } }
 canvas.dunia { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; opacity: 0; display: block; }
 
 .tiga-d body { color: #EEF6F2; }
