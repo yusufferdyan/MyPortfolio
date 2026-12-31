@@ -47,13 +47,13 @@ Kunci publishable memang dibuat untuk dilihat publik. Jangan pernah memakai kunc
 2. Buat repository **Public** bernama `MyPortfolio`.
 3. Klik **uploading an existing file**, seret semua **isi** folder `portfolio` (bukan foldernya), lalu **Commit changes**.
 4. Buka **Settings > Pages**. Pada **Source** pilih **Deploy from a branch**, branch `main`, folder `/ (root)`, lalu **Save**.
-5. Beberapa menit kemudian website tayang di `https://ayusufferdi-commits.github.io/MyPortfolio/`.
+5. Beberapa menit kemudian website tayang di `https://yusufferdyan.github.io/MyPortfolio/`.
 
 Langkah ini cukup sekali. Setelah itu semua isi diubah lewat CMS.
 
 ## 4. Mengubah isi lewat CMS
 
-Buka `https://ayusufferdi-commits.github.io/MyPortfolio/admin.html`, lalu masuk.
+Buka `https://yusufferdyan.github.io/MyPortfolio/admin.html`, lalu masuk.
 
 - **Aplikasi** dan **Musik**: tambah, ubah, urutkan, hapus. Gambar otomatis diperkecil sebelum diunggah.
 - **Foto**: tambah, urutkan, atau hapus sosok 3D. Fotonya harus sudah berlatar transparan (PNG atau WebP).
