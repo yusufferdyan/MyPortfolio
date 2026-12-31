@@ -10,7 +10,7 @@ window.ISI = {
   kalimat: "Aku membuat aplikasi dan musik. Silakan coba, dengarkan, dan tinggalkan komentar.",
 
   kontak: [
-    { label: "a.yusufferdy@gmail.com", url: "mailto:a.yusufferdy@gmail.com" },
+    { label: "a.yusufferdi@gmail.com", url: "mailto:a.yusufferdi@gmail.com" },
   ],
 
   tentang: "Aku membuat aplikasi untuk desa dan sekolah, dari website sampai Android. Di luar itu, aku membuat musik.",
