@@ -56,9 +56,10 @@ Langkah ini cukup sekali. Setelah itu semua isi diubah lewat CMS.
 Buka `https://yusufferdyan.github.io/MyPortfolio/admin.html`, lalu masuk.
 
 - **Aplikasi** dan **Musik**: tambah, ubah, urutkan, hapus. Gambar otomatis diperkecil sebelum diunggah.
+  Sampul lagu otomatis dipotong persegi dari tengah.
 - **Foto**: tambah, urutkan, atau hapus sosok 3D. Fotonya harus sudah berlatar transparan (PNG atau WebP).
   Foto baru mendapat bentuk 3D otomatis yang lebih sederhana daripada tiga foto pertama, yang kedalamannya diatur satu per satu.
-- **Profil**: nama, kalimat pembuka, teks Tentang, dan kontak.
+- **Profil**: nama, kalimat pembuka, dan teks Tentang.
 - **Komentar**: sembunyikan atau hapus. Komentar baru langsung tampil tanpa menunggu persetujuan.
 
 Perubahan tampil setelah halaman website dimuat ulang. Judul di Google dan pratinjau tautan diatur di bagian atas `index.html`,
@@ -68,8 +69,9 @@ karena layanan itu tidak membaca isi CMS.
 
 - Karya dari CMS otomatis menempel di dunia 3D: gambar tegak tampil di ponsel, gambar mendatar di monitor, lagu di piringan hitam.
   Untuk hasil paling tajam, unggah screenshot selebar 2000 piksel atau lebih.
-- Menu **Tampilan** di kanan atas mengatur mutu. "3D otomatis" menyesuaikan resolusi dengan kemampuan perangkat.
-  HP memakai mutu hemat. Pengunjung yang mematikan animasi di perangkatnya mendapat versi tanpa 3D.
+- Menu **Tampilan** di kanan atas berisi "3D" dan "Tanpa 3D". Mode 3D menyesuaikan mutu dengan kemampuan perangkat.
+  Pengunjung yang mematikan animasi di perangkatnya mendapat versi tanpa 3D.
+- Foto hanya tampil di mode 3D.
 - 3D hanya berjalan lewat alamat web. Bila `index.html` dibuka langsung dari folder, yang tampil versi biasa.
 - Kode sumbernya ada di folder `sumber/`, hanya diperlukan bila ingin mengubah adegan 3D. Butuh Node.js:
   jalankan `npm install`, lalu `npm run model` untuk model Sculta dan `npm run bangun` untuk adegannya.

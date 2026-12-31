@@ -243,20 +243,22 @@ const matMuka = (() => {
 
 // Relief foto: sisi depan memakai foto asli, sisi belakang siluet polos.
 function buatMatRelief() {
-  const tebal = 0.44, satu = (depan) => {
+  // Kedalaman didorong searah garis pandang kamera, jadi saat diam proporsinya persis foto asli.
+  // Kesan 3D muncul ketika sosoknya menoleh pelan atau kamera bergerak.
+  const tebal = 0.62, satu = (depan) => {
     const m = depan ? new THREE.MeshPhysicalNodeMaterial({ roughness: 0.62, sheen: 0.4, sheenRoughness: 0.5 }) : new THREE.MeshStandardNodeMaterial({ roughness: 0.6, side: THREE.BackSide });
     const peta = petaObjek("dalam", false), dalam = (c) => peta.sample(c).r, t = nilaiObjek("tinggi"), l = nilaiObjek("lebar");
-    m.positionNode = positionLocal.add(vec3(0, 0, dalam(uv()).mul(depan ? tebal : -tebal * 0.55)));
+    const z = dalam(uv()).mul(depan ? tebal : -tebal * 0.4), py = nilaiObjek("pusatY"), susut = float(1).sub(z.div(nilaiObjek("jarak")));
+    m.positionNode = vec3(positionLocal.x.mul(susut), positionLocal.y.sub(py).mul(susut).add(py), z);
     m.opacityNode = petaObjek("topeng", false).r; m.alphaTest = 0.5;
     const p = 1.6 / 512, dx = dalam(uv().add(vec2(p, 0))).sub(dalam(uv().sub(vec2(p, 0)))), dy = dalam(uv().add(vec2(0, p))).sub(dalam(uv().sub(vec2(0, p))));
-    const k = -tebal / (2 * p) * 0.62, n = normalize(vec3(dx.mul(k).div(l), dy.mul(k).div(t), depan ? 1 : -1));
+    const k = -tebal / (2 * p) * 0.3, n = normalize(vec3(dx.mul(k).div(l), dy.mul(k).div(t), depan ? 1 : -1));
     m.normalNode = transformNormalToView(n);
     if (!depan) { m.mrtNode = mrt({ velocity: kecepatanDiam }); m.colorNode = color(TINTA); return m; }
-    const foto = petaObjek("foto").rgb, siluet = pow(clamp(float(1).sub(n.z.abs())), 1.6);
-    const garis = exp(pow(positionLocal.y.div(t).add(positionLocal.x.mul(0.12)).sub(nilaiObjek("sapu")), 2).mul(-260));
-    m.mrtNode = mrt({ emissive: vec4(u.sinar.mul(garis).mul(0.12), 1), velocity: kecepatanDiam });
-    m.colorNode = foto;
-    m.emissiveNode = foto.mul(0.36).add(u.sinar.mul(pow(siluet, 2.2)).mul(0.14)).add(u.sinar.mul(garis).mul(siluet.mul(0.5).add(0.05)));
+    const foto = petaObjek("foto").rgb, siluet = pow(clamp(float(1).sub(n.z.abs())), 2.4);
+    m.mrtNode = mrt({ emissive: vec4(0, 0, 0, 1), velocity: kecepatanDiam });
+    m.colorNode = foto.mul(0.72);
+    m.emissiveNode = foto.mul(0.4).add(u.sinar.mul(siluet).mul(0.05));
     return m;
   };
   return { depan: satu(true), belakang: satu(false) };
@@ -287,15 +289,20 @@ function muatGambar(url) {
     g.src = url;
   });
 }
-// Gambar karya dipaskan ke layar perangkat: penuh bila bentuknya mirip, utuh di atas warna karya bila tidak.
-function gambarKeKanvas(g, l, t, warna) {
+// Gambar karya dipaskan ke layar perangkat. "penuh" selalu memotong dari tengah (sampul lagu).
+// Bila bentuknya jauh berbeda, gambar tampil utuh dan sisanya diisi versi buram dari gambar yang sama.
+function gambarKeKanvas(g, l, t, penuh = false) {
   const c = kanvas(l, t), x = c.getContext("2d");
-  x.fillStyle = warna; x.fillRect(0, 0, l, t);
+  x.fillStyle = "#132B2A"; x.fillRect(0, 0, l, t);
   if (g) {
-    const gl = g.naturalWidth || 1000, gt = g.naturalHeight || 1000, beda = (gl / gt) / (l / t);
-    const s = beda > 0.74 && beda < 1.35 ? Math.max(l / gl, t / gt) : Math.min((l * 0.92) / gl, (t * 0.92) / gt);
+    const gl = g.naturalWidth || 1000, gt = g.naturalHeight || 1000, beda = (gl / gt) / (l / t), isi = Math.max(l / gl, t / gt);
     x.imageSmoothingQuality = "high";
-    x.drawImage(g, (l - gl * s) / 2, beda > 0.74 && beda < 1.35 ? 0 : (t - gt * s) / 2, gl * s, gt * s);
+    if (penuh || (beda > 0.74 && beda < 1.35)) x.drawImage(g, (l - gl * isi) / 2, penuh ? (t - gt * isi) / 2 : 0, gl * isi, gt * isi);
+    else {
+      const s = Math.min(l / gl, t / gt), b = isi * 1.15;
+      x.filter = `blur(${Math.round(l / 26)}px) brightness(.55)`; x.drawImage(g, (l - gl * b) / 2, (t - gt * b) / 2, gl * b, gt * b);
+      x.filter = "none"; x.drawImage(g, (l - gl * s) / 2, (t - gt * s) / 2, gl * s, gt * s);
+    }
   }
   return teksturKanvas(c);
 }
@@ -520,11 +527,11 @@ export async function mulai({ mutu: mutuAwal, wadah }) {
   function perangkat(g, k) {
     const isi = new THREE.Group(), rasio = g ? (g.naturalWidth || 1) / (g.naturalHeight || 1) : 0.5;
     if (rasio < 0.82) {
-      const p = tegak(pakai(gPonsel)), l = layar(bidangBulat(0.995, 2.135, 0.143), gambarKeKanvas(g, 1080, 2318, k.warna), 1.05);
+      const p = tegak(pakai(gPonsel)), l = layar(bidangBulat(0.995, 2.135, 0.143), gambarKeKanvas(g, 1080, 2318), 1.05);
       l.position.z = 0.0475; p.add(l); p.scale.setScalar(1.42); p.position.y = 1.1 * 1.42; isi.add(p);
       return { isi, l: 1.5, t: 3.12, layar: l, dasar: [1.25, 0.8] };
     }
-    const m = tegak(pakai(gMonitor)), l = layar(bidangBulat(3.235, 2.085, 0.073), gambarKeKanvas(g, 2200, 1418, k.warna), 1);
+    const m = tegak(pakai(gMonitor)), l = layar(bidangBulat(3.235, 2.085, 0.073), gambarKeKanvas(g, 2200, 1418), 1);
     l.position.z = 0.0375; m.add(l); m.scale.setScalar(1.12); m.position.y = 1.595 * 1.12; isi.add(m);
     return { isi, l: 3.72, t: 3.0, layar: l, dasar: [2.0, 1.35] };
   }
@@ -532,9 +539,9 @@ export async function mulai({ mutu: mutuAwal, wadah }) {
     const isi = new THREE.Group(), s = 1.32, asli = tegak(gPiringan), bagian = {};
     asli.traverse((o) => { if (o.isMesh) bagian[o.material.name] = o; });
     const sampul = new THREE.Group(), cakram = new THREE.Group();
-    const mk = new THREE.Mesh(bagian.karton.geometry, matKarton); mk.userData.warna = new THREE.Color(k.warna); mk.rotation.x = Math.PI / 2; mk.position.z = 0.2;
+    const mk = new THREE.Mesh(bagian.karton.geometry, matKarton); mk.userData.warna = new THREE.Color("#DCE5E1"); mk.rotation.x = Math.PI / 2; mk.position.z = 0.2;
     const muka = new THREE.Mesh(bidangBulat(2.1, 2.1, 0.02), matMuka);
-    const t = gambarKeKanvas(g, 1400, 1400, k.warna);
+    const t = gambarKeKanvas(g, 1400, 1400, true);
     muka.userData.peta = t; muka.position.z = 0.0295; sampul.add(mk, muka);
     const mv = new THREE.Mesh(bagian.vinil.geometry, bahan.vinil); mv.rotation.x = Math.PI / 2;
     const label = new THREE.Mesh(new THREE.CircleGeometry(0.345, 64), matMuka);
@@ -582,12 +589,12 @@ export async function mulai({ mutu: mutuAwal, wadah }) {
     const gp = new THREE.PlaneGeometry(l, t, Math.round(seg * (L / T)), seg);
     const buat = (depan) => {
       const mesh = new THREE.Mesh(gp, depan ? matRelief.depan : matRelief.belakang);
-      Object.assign(mesh.userData, { foto: tWarna, dalam: tDalam, topeng: tTopeng, sapu: 0, tinggi: t, lebar: l });
+      Object.assign(mesh.userData, { foto: tWarna, dalam: tDalam, topeng: tTopeng, tinggi: t, lebar: l, pusatY: 0, jarak: 8 });
       mesh.castShadow = depan; mesh.receiveShadow = depan; mesh.frustumCulled = false;
       return mesh;
     };
     const w = new THREE.Group(), muka = buat(true); w.add(muka, buat(false));
-    return { w, muka, l, t };
+    return { w, l, t };
   }
 
   let foto = null;
@@ -614,7 +621,7 @@ export async function mulai({ mutu: mutuAwal, wadah }) {
   eq.material.colorNode = uEq.mul(0.5); eq.material.emissiveNode = uEq.mul(smoothstep(0.0, 1.2, positionWorld.y).mul(2.2).add(0.15)); eq.frustumCulled = false; eq.visible = false;
   adegan.add(eq);
 
-  // Monumen penutup: pad kaca raksasa yang membiaskan matahari terbenam.
+  // Penutup: pad kaca raksasa yang membiaskan matahari terbenam.
   const kaca = new THREE.Mesh(geoPad, new THREE.MeshPhysicalNodeMaterial({ color: "#EAF6F1", roughness: 0.04, metalness: 0, transmission: 1, ior: 1.32, thickness: 0.9, dispersion: 0.5, attenuationColor: new THREE.Color("#D6F3E8"), attenuationDistance: 9, clearcoat: 1, clearcoatRoughness: 0.03 }));
   kaca.material.emissiveNode = tepi(3).mul(0.5);
   kaca.scale.setScalar(6.4); kaca.rotation.x = Math.PI / 2; kaca.castShadow = true;
@@ -653,7 +660,7 @@ export async function mulai({ mutu: mutuAwal, wadah }) {
     z -= 17;
     const hp = kamera.aspect < 0.95;
     kaca.position.set(hp ? 0 : 1.5, 1.5, z); kaca.rotation.z = 0.0; pulau.push({ x: kaca.position.x, z, l: 2.4, t: 1 });
-    titik.push({ kunci: "kontak", suasana: "akhir", aksen: "#FFBE2E", posisi: V(hp ? 0 : -1.2, 1.35, z + (hp ? 14 : 11)), lihat: V(hp ? 0 : -1.0, hp ? 1.1 : 1.9, z), d: 11, s: null });
+    titik.push({ kunci: "penutup", suasana: "akhir", aksen: "#FFBE2E", posisi: V(hp ? 0 : -1.2, 1.35, z + (hp ? 14 : 11)), lihat: V(hp ? 0 : -1.0, hp ? 1.1 : 1.9, z), d: 11, s: null });
     susunLadang(titik[0].posisi.z, true);
   }
 
@@ -895,14 +902,17 @@ export async function mulai({ mutu: mutuAwal, wadah }) {
       animate(foto.putar, foto.giliran, { type: "spring", stiffness: 34, damping: 11 });
       riakDi(foto.grup.position.x, foto.grup.position.z + 0.8, 0.9);
     }
-    const hp = kamera.aspect < 0.95;
+    const hp = kamera.aspect < 0.95, g = foto.grup.position;
     foto.semua.forEach((r, i) => {
-      const a = ((i - foto.putar.get()) / n) * Math.PI * 2, depan = (Math.cos(a) + 1) / 2, lebar = hp ? 1.05 : 1.75;
-      const s = campur(0.8, 1.02, depan);
-      r.w.position.set(Math.sin(a) * lebar, r.t * s / 2 - 0.34 + Math.sin(t * 0.9 + i * 2.1) * 0.05 - (1 - depan) * 0.12, Math.cos(a) * 1.35 - 0.35);
-      r.w.rotation.set(Math.sin(t * 0.6 + i) * 0.025, Math.sin(t * 0.7 + i * 1.7) * 0.18 - Math.sin(a) * 0.26 + hMouse.x * 0.18, Math.sin(t * 0.5 + i) * 0.012);
-      r.w.scale.setScalar(s);
-      r.muka.userData.sapu = ((t * 0.28 + i * 0.33) % 1.6) - 0.8;
+      const a = ((i - foto.putar.get()) / n) * Math.PI * 2, depan = (Math.cos(a) + 1) / 2, s = campur(0.9, 1.04, depan);
+      const x = hp ? Math.sin(a) * 1.15 : Math.sin(a) * 1.9 + Math.max(0, Math.sin(a)) * 0.5, z = Math.cos(a) * 1.25 - 0.45;
+      const y = (r.t * s) / 2 - 0.3 + Math.sin(t * 0.9 + i * 2.1) * 0.045 - (1 - depan) * 0.1;
+      r.w.position.set(x, y, z); r.w.scale.setScalar(s);
+      // Selalu menghadap kamera. Ayunannya kecil, cukup untuk memperlihatkan kedalaman tanpa menyempitkan badan.
+      const dx = kamera.position.x - (g.x + x), dz = kamera.position.z - (g.z + z), hadap = Math.atan2(dx, dz);
+      r.w.rotation.set(0, hadap + Math.sin(t * 0.75 + i * 1.7) * 0.085 + hMouse.x * 0.07, Math.sin(t * 0.5 + i) * 0.008, "YXZ");
+      const jarak = Math.hypot(dx, dz) / s, pusat = (kamera.position.y - (g.y + y)) / s;
+      for (const m of r.w.children) { m.userData.jarak = jarak; m.userData.pusatY = pusat; }
     });
   }
 

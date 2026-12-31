@@ -5,8 +5,8 @@ html.tiga-d { background: #12393A; }
 canvas.dunia { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; opacity: 0; display: block; }
 
 .tiga-d body { color: #EEF6F2; }
-.tiga-d :is(.pembuka, main, .kontak) { --tinta: #EEF6F2; --kertas: #10312F; --tinta-lembut: #C9DDD6; }
-.tiga-d :is(.pembuka, main, .kontak) .tombol:hover { background: #fff; }
+.tiga-d :is(.pembuka, main) { --tinta: #EEF6F2; --kertas: #10312F; --tinta-lembut: #C9DDD6; }
+.tiga-d :is(.pembuka, main) .tombol:hover { background: #fff; }
 .tiga-d main .tombol.garis:hover, .tiga-d main :is(.suka, .buka-komentar):hover { background: rgb(255 255 255 / .16); }
 .tiga-d :is(h1, h2, h3, p, .menu a, .aksi) { text-shadow: 0 1px 18px rgb(6 26 27 / .55); }
 .tiga-d .tombol { text-shadow: none; }
@@ -24,7 +24,6 @@ canvas.dunia { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1
 .tiga-d .pad-grid:focus-within { width: 13rem; height: auto; overflow: visible; clip-path: none; }
 
 /* Setiap karya menempati satu layar, teks di satu sisi dan benda 3D di sisi lain. */
-.tiga-d .musik { background: none; }
 .tiga-d :is(.aplikasi, .musik) { padding-block: 0; }
 .tiga-d :is(.aplikasi, .musik) > h2 { padding-top: 38svh; font-size: clamp(3.5rem, 1rem + 10vw, 10rem); text-align: center; }
 .tiga-d :is(.aplikasi-daftar, .musik-daftar) { display: block; margin: 0; }
@@ -42,14 +41,13 @@ canvas.dunia { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1
 .tiga-d .lagu-kepala .aksi { margin: 1.1rem 0 .25rem; }
 .tiga-d .app-panel, .tiga-d .sampul {
   position: absolute; top: 0; bottom: 0; right: calc(var(--tepi) * -1); width: 54%; height: auto; aspect-ratio: auto;
-  background: none; border-radius: 0; overflow: visible; order: 0;
+  display: block; background: none; border-radius: 0; overflow: visible; order: 0;
 }
 .tiga-d [data-sisi="kanan"] > :is(.app-panel, .sampul) { right: auto; left: calc(var(--tepi) * -1); }
-.tiga-d :is(.app-panel, .sampul) img, .tiga-d .tentang-foto { visibility: hidden; }
-.tiga-d .tentang-foto { position: absolute; }
+.tiga-d :is(.app-panel, .sampul) img { visibility: hidden; }
 .tiga-d :is(.app-panel, .sampul):focus-visible { outline-offset: -14px; border-radius: 28px; }
 .tiga-d .sampul .bulat { position: sticky; top: calc(100svh - 9rem); right: auto; bottom: auto; margin: 0 auto; width: 64px; height: 64px; background: #EEF6F2; color: #10312F; }
-.tiga-d .kontak { min-height: 130svh; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 12svh; }
+.tiga-d .penutup { display: block; height: 130svh; }
 
 /* Detail: panel di sisi teks, benda 3D tetap terlihat. */
 .tiga-d .detail { width: min(38rem, 46vw); height: calc(100dvh - 3rem); margin: 1.5rem auto 1.5rem 1.5rem; color: #10312F; view-transition-name: none; }
@@ -66,7 +64,7 @@ canvas.dunia { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1
   .tiga-d .layar { right: 50%; translate: 50% 0; bottom: -1rem; }
   .tiga-d .kalimat { margin-top: 1rem; }
   .mutu { font-size: 0; gap: 0; }
-  .mutu select { font-size: .9rem; padding: .3rem .25rem; width: 3.9rem; text-overflow: ellipsis; }
+  .mutu select { font-size: .95rem; padding: .3rem; }
   .menu { gap: .9rem; align-items: center; font-size: .95rem; }
   .tiga-d :is(.app-teks, .lagu-isi, .tentang-teks) { width: 100%; top: auto; bottom: 7svh; translate: none; align-self: flex-end; margin-block: 0 7svh; }
   .tiga-d .lagu-isi { bottom: 6.5rem; margin-bottom: 6.5rem; display: block; }

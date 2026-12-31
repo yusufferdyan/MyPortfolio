@@ -2,7 +2,6 @@
   const $ = (id) => document.getElementById(id);
   const { online, alamat, kunci, simpanan, rapikanUrl } = Data;
   const awalanMedia = `${alamat}/storage/v1/object/public/media/`;
-  const WARNA = ["#7FD8A4", "#FFBE2E", "#6DB5F2", "#F7A3C8", "#FF6B4F", "#B9A7F5", "#E6ECE9"];
   let isi, bagian = "aplikasi";
 
   function h(tag, sifat = {}, ...anak) {
@@ -85,20 +84,23 @@
   }
 
   /* ---------- File ---------- */
-  async function kecilkanGambar(file) {
+  async function kecilkanGambar(file, persegi) {
     let bmp;
     try { bmp = await createImageBitmap(file); }
     catch { throw Object.assign(new Error("Gambar rusak"), { kode: "gambar_rusak" }); }
-    const s = Math.min(1, 2560 / Math.max(bmp.width, bmp.height));
-    const c = h("canvas", { width: Math.round(bmp.width * s), height: Math.round(bmp.height * s) });
-    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    // Sampul lagu selalu persegi: bagian tengah gambar diambil, sisi yang berlebih dipotong.
+    const sisi = Math.min(bmp.width, bmp.height), al = persegi ? sisi : bmp.width, at = persegi ? sisi : bmp.height;
+    const s = Math.min(1, (persegi ? 1600 : 2560) / Math.max(al, at));
+    const c = h("canvas", { width: Math.round(al * s), height: Math.round(at * s) }), x = c.getContext("2d");
+    x.imageSmoothingQuality = "high";
+    x.drawImage(bmp, (bmp.width - al) / 2, (bmp.height - at) / 2, al, at, 0, 0, c.width, c.height);
     const blob = await new Promise((ok) => c.toBlob(ok, "image/webp", 0.86));
     return blob || file;
   }
   const akhiran = { "image/webp": "webp", "image/png": "png", "image/jpeg": "jpg", "audio/mpeg": "mp3", "audio/mp3": "mp3", "audio/mp4": "m4a", "audio/x-m4a": "m4a", "audio/ogg": "ogg", "audio/wav": "wav", "audio/x-wav": "wav" };
-  async function unggah(file, id) {
+  async function unggah(file, id, persegi) {
     const gambar = file.type.startsWith("image/");
-    const blob = gambar ? await kecilkanGambar(file) : file;
+    const blob = gambar ? await kecilkanGambar(file, persegi) : file;
     if (!online) {
       if (!gambar) throw Object.assign(new Error("Lagu butuh Supabase"), { tampil: "Lagu baru bisa diunggah setelah Supabase tersambung." });
       return new Promise((ok, gagal) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = gagal; f.readAsDataURL(blob); });
@@ -120,7 +122,7 @@
         h("button", { class: "tombol", type: "button", onclick: () => bukaEditor(jenis) }, `Tambah ${sebutan[jenis]}`)),
       daftar.length
         ? h("ul", { class: "daftar" }, daftar.map((k, i) => h("li", {},
-          h("div", { class: "kecil", "--w-karya": k.warna }, k.gambar && h("img", { src: k.gambar, alt: "" })),
+          h("div", { class: "kecil" }, k.gambar && h("img", { src: k.gambar, alt: "" })),
           h("div", {}, h("strong", {}, k.nama), h("p", {}, k.ringkas)),
           h("div", { class: "alat" },
             h("button", { type: "button", "aria-label": `Naikkan ${k.nama}`, disabled: i === 0, onclick: () => geser(jenis, i, -1) }, "↑"),
@@ -157,13 +159,8 @@
     for (let n = 2; ada.has(id); n++) id = `${dasar}-${n}`;
     return id;
   }
-  function kontras(hex) {
-    const l = (c) => { const [r, g, b] = [1, 3, 5].map((i) => { const v = parseInt(c.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-    const [a, b] = [l(hex), l("#10312F")].sort((x, y) => y - x);
-    return (a + 0.05) / (b + 0.05);
-  }
   function bidangFile(nama, terima, alamatKini, jenis) {
-    const tampil = h("div", { class: "berkas" });
+    const tampil = h("div", { class: "berkas" + (jenis === "sampul" ? " persegi" : "") });
     const input = h("input", { type: "file", name: nama, accept: terima, onchange: () => segar(input.files[0] ? URL.createObjectURL(input.files[0]) : alamatKini) });
     function segar(u) {
       const lama = tampil.querySelector("img, audio");
@@ -176,14 +173,9 @@
   }
   function bukaEditor(jenis, k) {
     const baru = !k, lagu = jenis === "musik";
-    k ||= { warna: WARNA[(isi.aplikasi.length + isi.musik.length) % WARNA.length] };
+    k ||= {};
     const galat = h("p", { class: "galat", role: "alert", hidden: true });
     const simpan = h("button", { class: "tombol", type: "submit" }, "Simpan");
-    const pilihan = [...new Set([...WARNA, k.warna.toUpperCase()])];
-    const bebas = h("input", { type: "color", "aria-label": "Warna lain", value: k.warna, oninput: () => { warna.querySelectorAll("[type=radio]").forEach((r) => (r.checked = false)); } });
-    const warna = h("div", { class: "pilih-warna", role: "group", "aria-label": "Warna" },
-      pilihan.map((w) => h("label", { "--c": w }, h("input", { type: "radio", name: "warna", value: w, "aria-label": `Warna ${w}`, checked: w === k.warna.toUpperCase(), "--c": w }))), bebas);
-
     const form = h("form", { class: "formulir", onsubmit: kirim },
       h("h2", { id: "editor-judul" }, baru ? `Tambah ${sebutan[jenis]}` : `Ubah ${sebutan[jenis]}`),
       h("label", {}, "Nama", h("input", { name: "nama", required: true, maxlength: 60, value: k.nama || "" })),
@@ -192,9 +184,7 @@
       !lagu && h("label", {}, "Platform", h("input", { name: "platform", maxlength: 40, placeholder: "Website, Android, Windows", value: k.platform || "" })),
       !lagu && h("label", {}, "Tautan", h("small", {}, "Alamat website atau halaman Play Store. Kosongkan bila tidak ada."), h("input", { name: "tautan", maxlength: 500, value: k.tautan || "" })),
       lagu && h("div", { class: "bidang" }, "File lagu", h("small", {}, "MP3 paling aman untuk semua browser."), bidangFile("audio", "audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,audio/wav", k.audio, "audio")),
-      h("div", { class: "bidang" }, lagu ? "Gambar sampul" : "Gambar aplikasi", h("small", {}, lagu ? "Sebaiknya persegi." : "Screenshot tegak maupun mendatar bisa dipakai."), bidangFile("gambar", "image/png,image/jpeg,image/webp", k.gambar, "gambar")),
-      !lagu && h("label", { class: "centang" }, h("input", { type: "checkbox", name: "penuh", checked: k.tampilan === "penuh" }), "Gambar memenuhi bidang"),
-      h("div", { class: "bidang" }, "Warna latar dan pad", warna),
+      h("div", { class: "bidang" }, lagu ? "Gambar sampul" : "Gambar aplikasi", h("small", {}, lagu ? "Otomatis dipotong persegi dari tengah, jadi gambar tegak atau mendatar juga bisa." : "Screenshot tegak maupun mendatar bisa dipakai."), bidangFile("gambar", "image/png,image/jpeg,image/webp", k.gambar, lagu ? "sampul" : "gambar")),
       h("div", { class: "editor-kaki" }, galat, simpan, h("button", { class: "tombol garis", type: "button", onclick: () => $("editor").close() }, "Batal")));
 
     async function kirim(e) {
@@ -202,18 +192,17 @@
       if (sibuk) return;
       const f = form.elements, t = (n) => f[n].value.trim();
       const salah = (x) => { galat.textContent = x; galat.hidden = !x; };
-      const w = form.querySelector("[name=warna]:checked")?.value || bebas.value;
       if (!t("nama") || !t("ringkas")) return salah("Isi nama dan kalimat singkat.");
       if (lagu && !k.audio && !f.audio.files[0]) return salah("Pilih file lagunya.");
       if (!lagu && t("tautan") && !/^https?:/.test(rapikanUrl(t("tautan")))) return salah("Tautan tidak dikenali. Contoh: https://contoh.com");
-      if (kontras(w) < 4.5) return salah("Warna terlalu gelap untuk teks. Pilih yang lebih terang.");
       salah("");
       sibuk = true; simpan.disabled = true; simpan.textContent = "Menyimpan…";
       try {
         const id = k.id || idBaru(t("nama"));
-        const hasil = { ...k, id, nama: t("nama"), ringkas: t("ringkas"), cerita: t("cerita"), warna: w };
-        if (!lagu) Object.assign(hasil, { platform: t("platform"), tautan: rapikanUrl(t("tautan")), tampilan: f.penuh.checked ? "penuh" : "" });
-        if (f.gambar.files[0]) hasil.gambar = await unggah(f.gambar.files[0], id);
+        const hasil = { ...k, id, nama: t("nama"), ringkas: t("ringkas"), cerita: t("cerita") };
+        delete hasil.warna; delete hasil.tampilan;
+        if (!lagu) Object.assign(hasil, { platform: t("platform"), tautan: rapikanUrl(t("tautan")) });
+        if (f.gambar.files[0]) hasil.gambar = await unggah(f.gambar.files[0], id, lagu);
         if (lagu && f.audio.files[0]) hasil.audio = await unggah(f.audio.files[0], id);
         const d = isi[jenis];
         await simpanIsi({ ...isi, [jenis]: baru ? [...d, hasil] : d.map((x) => (x.id === id ? hasil : x)) });
@@ -230,16 +219,6 @@
 
   /* ---------- Profil ---------- */
   function ruangProfil() {
-    const baris = h("div");
-    const tambah = (c = {}) => {
-      const b = h("div", { class: "kontak-baris" },
-        h("input", { "aria-label": "Nama kontak", placeholder: "Instagram", maxlength: 60, value: c.label || "" }),
-        h("input", { "aria-label": "Alamat kontak", placeholder: "https://instagram.com/namamu atau email", maxlength: 300, value: (c.url || "").replace(/^mailto:/, "") }),
-        h("button", { type: "button", class: "hapus-baris", "aria-label": "Hapus kontak", onclick: () => b.remove() }, "×"));
-      baris.append(b);
-      return b;
-    };
-    isi.kontak.forEach(tambah);
     const nama = h("input", { required: true, maxlength: 40, value: isi.nama });
     const kalimat = h("textarea", { maxlength: 200, value: isi.kalimat });
     const tentang = h("textarea", { maxlength: 600, value: isi.tentang });
@@ -252,16 +231,9 @@
         onsubmit: async (e) => {
           e.preventDefault();
           if (sibuk) return;
-          const kontak = [...baris.children].map((b) => { const [l, u] = b.querySelectorAll("input"); return { label: l.value.trim(), url: rapikanUrl(u.value) }; });
-          const isian = kontak.filter((c) => c.label || c.url);
           galat.hidden = true;
-          if (isian.some((c) => !c.label || !/^(https?:|mailto:|tel:)/.test(c.url))) {
-            galat.textContent = "Setiap kontak perlu nama dan alamat yang benar.";
-            galat.hidden = false;
-            return;
-          }
           sibuk = true; simpan.disabled = true;
-          try { await simpanIsi({ ...isi, nama: nama.value.trim() || isi.nama, kalimat: kalimat.value.trim(), tentang: tentang.value.trim(), kontak: isian }); pesan("Profil tersimpan"); }
+          try { await simpanIsi({ ...isi, nama: nama.value.trim() || isi.nama, kalimat: kalimat.value.trim(), tentang: tentang.value.trim() }); pesan("Profil tersimpan"); }
           catch (g) { galat.textContent = terangkan(g); galat.hidden = false; }
           sibuk = false; simpan.disabled = false;
         },
@@ -269,8 +241,6 @@
       h("label", {}, "Nama", h("small", {}, "Tampil sangat besar, paling bagus satu sampai tiga kata."), nama),
       h("label", {}, "Kalimat pembuka", kalimat),
       h("label", {}, "Tentang", h("small", {}, "Tampil di samping foto 3D."), tentang),
-      h("div", { class: "bidang" }, "Kontak", baris),
-      h("button", { class: "tombol garis", type: "button", onclick: () => tambah().querySelector("input").focus() }, "Tambah kontak"),
       galat, simpan),
     ];
   }
@@ -305,7 +275,7 @@
       h("p", { class: "petunjuk" }, "Foto berlatar transparan (PNG atau WebP) diubah menjadi sosok 3D yang bergantian maju. Paling pas tiga foto, paling banyak enam."),
       isi.foto.length
         ? h("ul", { class: "daftar" }, isi.foto.map((f, i) => h("li", {},
-          h("div", { class: "kecil", "--w-karya": "#A9D6C4" }, h("img", { src: f.gambar, alt: "" })),
+          h("div", { class: "kecil" }, h("img", { src: f.gambar, alt: "" })),
           h("strong", {}, `Foto ${i + 1}`),
           h("div", { class: "alat" },
             h("button", { type: "button", "aria-label": `Naikkan foto ${i + 1}`, disabled: i === 0, onclick: () => geser("foto", i, -1) }, "↑"),
@@ -361,7 +331,8 @@
   });
 
   function bukaKelola(data) {
-    isi = { nama: "", kalimat: "", tentang: "", ...data, kontak: data.kontak || [], foto: data.foto || [], aplikasi: data.aplikasi || [], musik: data.musik || [] };
+    isi = { nama: "", kalimat: "", tentang: "", ...data, foto: data.foto || [], aplikasi: data.aplikasi || [], musik: data.musik || [] };
+    delete isi.kontak;   // bagian kontak sudah tidak ada, jadi ikut hilang saat isi disimpan lagi
     $("masuk").hidden = true;
     $("kelola").hidden = false;
     $("pita").hidden = online;

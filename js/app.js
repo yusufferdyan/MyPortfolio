@@ -1,9 +1,12 @@
 (async () => {
-  const { nama = "", kalimat = "", tentang = "", kontak = [], foto = [], aplikasi = [], musik = [] } = await Data.konten();
+  const { nama = "", kalimat = "", tentang = "", foto = [], aplikasi = [], musik = [] } = await Data.konten();
   const karya = [
     ...aplikasi.map((k) => ({ ...k, jenis: "aplikasi", unduh: "", tautan: Data.rapikanUrl(k.tautan) })),
     ...musik.map((k) => ({ ...k, jenis: "musik", unduh: k.audio })),
   ];
+  // Warna pad dan nuansa cahaya dibagi otomatis menurut urutan, tidak diatur per karya.
+  const PALET = ["#7FD8A4", "#FFBE2E", "#6DB5F2", "#F7A3C8", "#B9A7F5", "#FF6B4F"];
+  karya.forEach((k, i) => { k.warna = PALET[i % PALET.length]; });
   const cari = (id) => karya.find((k) => k.id === id);
   const $ = (id) => document.getElementById(id);
   const tenang = matchMedia("(prefers-reduced-motion: reduce)");
@@ -18,7 +21,6 @@
     for (const [k, v] of Object.entries(sifat)) {
       if (v == null || v === false) continue;
       if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
-      else if (k === "warna") el.style.setProperty("--w-karya", v);
       else el.setAttribute(k, v === true ? "" : v);
     }
     el.append(...anak.flat().filter((a) => a != null && a !== false));
@@ -324,8 +326,8 @@
   // Gambar mendatar (tampilan website) dibingkai berbeda dari gambar tegak (layar ponsel).
   function gambarKarya(k, sifat) {
     if (!k.gambar) return null;
-    const el = h("img", { src: k.gambar, class: k.tampilan === "penuh" ? "penuh" : null, ...sifat });
-    const ukur = () => el.classList.toggle("lebar", k.tampilan !== "penuh" && el.naturalWidth > el.naturalHeight);
+    const el = h("img", { src: k.gambar, class: "tegak", ...sifat });
+    const ukur = () => { const lebar = k.jenis === "musik" || el.naturalWidth > el.naturalHeight; el.classList.toggle("lebar", lebar); el.classList.toggle("tegak", !lebar); };
     el.addEventListener("load", ukur);
     if (el.complete) ukur();
     return el;
@@ -335,7 +337,7 @@
     for (const { id } of aplikasi) {
       const k = cari(id);
       const panel = h("button", {
-        class: "app-panel", type: "button", warna: k.warna, "data-panel": id, "aria-label": `Lihat ${k.nama}`,
+        class: "app-panel", type: "button", "data-panel": id, "aria-label": `Lihat ${k.nama}`,
         onclick: () => bukaDetail(id, panel),
       }, gambarKarya(k, { alt: "", loading: "lazy" }));
       $("daftar-aplikasi").append(h("article", { class: "app", "data-stasiun": id, "data-sisi": sisi(id) }, panel, h("div", { class: "app-teks" },
@@ -362,7 +364,7 @@
     for (const { id } of musik) {
       const k = cari(id);
       const bulat = h("span", { class: "bulat" }, ikon("putar"));
-      const sampul = h("button", { class: "sampul", type: "button", warna: k.warna, "data-panel": id, "aria-label": `Putar ${k.nama}`, onclick: () => putar(id) },
+      const sampul = h("button", { class: "sampul", type: "button", "data-panel": id, "aria-label": `Putar ${k.nama}`, onclick: () => putar(id) },
         k.gambar && h("img", { src: k.gambar, alt: "", loading: "lazy" }), bulat);
       const kanvas = h("canvas", { "aria-hidden": "true" });
       const geser = h("input", {
@@ -560,7 +562,7 @@
     const lagunya = k.jenis === "musik";
     return [
       h("button", { class: "tutup", type: "button", "aria-label": "Tutup", onclick: mintaTutup }, ikon("tutup")),
-      h("div", { class: "detail-gambar" + (lagunya ? " penuh" : ""), warna: k.warna },
+      h("div", { class: "detail-gambar" + (lagunya ? " penuh" : "") },
         gambarKarya(k, { alt: lagunya ? `Sampul ${k.nama}` : `Tampilan ${k.nama}` })),
       h("div", { class: "detail-isi" },
         h("h2", { id: "detail-judul" }, k.nama),
@@ -633,10 +635,9 @@
 
   /* ---------- Tentang ---------- */
   function buatTentang() {
+    // Foto hanya tampil di mode 3D. Tanpa teks dan tanpa foto, bagian ini tidak diperlukan.
     if (!tentang && !foto.length) return sembunyikan("tentang");
     $("teks-tentang").textContent = tentang;
-    $("daftar-foto").append(...foto.map((f, i) => h("img", { src: f.gambar, alt: `Foto ${nama} ${i + 1}`, loading: "lazy", style: `--i:${i};--n:${foto.length}` })));
-    $("daftar-foto").dataset.jumlah = foto.length;
   }
 
   /* ---------- Dunia 3D ---------- */
@@ -645,7 +646,7 @@
   window.Situs = {
     karya, foto, pad: [],
     layar: () => ({ judul: $("layar-judul").textContent, info: $("layar-info").textContent }),
-    elemen: (id) => (id === "awal" ? document.querySelector(".pembuka") : id === "tentang" || id === "kontak" ? $(id) : document.querySelector(`[data-stasiun="${id}"]`)),
+    elemen: (id) => (id === "awal" ? document.querySelector(".pembuka") : id === "tentang" || id === "penutup" ? $(id) : document.querySelector(`[data-stasiun="${id}"]`)),
     // Kekuatan nada per pita, 0 sampai 1. Null bila tidak ada lagu yang bisa dibaca.
     spektrum(n) {
       if (audio.paused || !penganalisis) return null;
@@ -662,16 +663,16 @@
     const bisa = location.protocol.startsWith("http") && (navigator.gpu || document.createElement("canvas").getContext("webgl2"));
     $("mutu").hidden = !bisa;
     let mutu = Data.simpanan.baca("mutu-3d", null);
-    if (!mutu) mutu = tenang.matches || navigator.connection?.saveData ? "mati" : "otomatis";
+    if (mutu !== "mati") mutu = !mutu && (tenang.matches || navigator.connection?.saveData) ? "mati" : "3d";
     pilihMutu.value = mutu;
     if (!bisa || mutu === "mati") return;
     document.documentElement.classList.add("memuat-3d");
     try {
-      await new Promise((ok, no) => { const s = h("script", { src: "js/3d/dunia.js", onload: ok, onerror: no }); document.body.append(s); });
-      dunia = await Dunia.mulai({ mutu, wadah: document.body });
+      await new Promise((ok, no) => { const s = h("script", { src: "js/3d/dunia.js?v=2", onload: ok, onerror: no }); document.body.append(s); });
+      dunia = await Dunia.mulai({ mutu: "otomatis", wadah: document.body });
       window.Situs.dunia = dunia;
       // Selama 3D disiapkan, tampilan biasa tetap bisa dipakai. Saat berganti, bagian yang sedang dibaca dipertahankan.
-      const kunci = ["awal", "tentang", ...karya.map((k) => k.id), "kontak"];
+      const kunci = ["awal", "tentang", ...karya.map((k) => k.id), "penutup"];
       const jarak = (n) => { const e = window.Situs.elemen(n); if (!e || e.hidden) return Infinity; const r = e.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - innerHeight / 2); };
       const dibaca = scrollY > innerHeight * 0.4 ? kunci.reduce((a, b) => (jarak(b) < jarak(a) ? b : a)) : null;
       document.documentElement.classList.replace("memuat-3d", "tiga-d");
@@ -710,7 +711,7 @@
   // Judul karya melar dan teksnya menyusul saat kameranya tiba.
   function teksMasuk() {
     if (tenang.matches) return;
-    inView(".app-teks, .lagu-isi, .tentang-teks, .kontak, .aplikasi > h2, .musik > h2", (el) => {
+    inView(".app-teks, .lagu-isi, .tentang-teks, .aplikasi > h2, .musik > h2", (el) => {
       const judul = el.matches("h2") ? el : el.querySelector("h2, h3");
       const lain = [...el.querySelectorAll(".app-teks > :not(h3), .lagu-kepala p, .lagu-kepala .aksi, .gelombang, .tentang-teks > p, li")];
       animate(judul, { fontVariationSettings: ['"wdth" 55', '"wdth" 118'], opacity: [0, 1] }, { type: "spring", stiffness: 110, damping: 13 });
@@ -726,7 +727,6 @@
   buatTentang();
   buatAplikasi();
   buatMusik();
-  $("daftar-kontak").append(...kontak.map((k) => h("li", {}, h("a", { href: Data.rapikanUrl(k.url) || null, rel: "me noopener" }, k.label))));
   $("mode-contoh").hidden = Data.online;
   segarkanLayar();
   mulaiGambar();

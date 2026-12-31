@@ -132,11 +132,8 @@ h3 { font: 750 1.5rem/1.15 var(--judul); font-stretch: 105%; letter-spacing: -.0
 .jumlah-unduh { color: var(--tinta-lembut); font-size: 1rem; }
 
 /* ---------- Tentang ---------- */
-.tentang { padding: clamp(4rem, 9vw, 8rem) var(--tepi) 0; display: grid; grid-template-columns: 1fr 1.2fr; gap: 2rem clamp(1.5rem, 5vw, 5rem); align-items: center; }
-.tentang p { margin-top: 1.5rem; max-width: 34ch; font-size: clamp(1.125rem, 1rem + .6vw, 1.5rem); line-height: 1.45; text-wrap: pretty; }
-.tentang-foto { position: relative; height: min(78svh, 44rem); display: flex; justify-content: center; align-items: end; overflow: clip; }
-.tentang-foto img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: contain; object-position: bottom; animation: ayun 6s ease-in-out calc(var(--i) * -2s) infinite; }
-@keyframes ayun { 50% { transform: translateY(-14px) rotate(.8deg); } }
+.tentang { padding: clamp(4rem, 9vw, 8rem) var(--tepi) 0; }
+.tentang p { margin-top: 1.5rem; max-width: 40ch; font-size: clamp(1.25rem, 1rem + 1.2vw, 2rem); line-height: 1.45; text-wrap: pretty; }
 .mutu { margin-left: auto; display: flex; gap: .6rem; align-items: center; font-weight: 600; }
 .mutu select { font: inherit; color: inherit; background: transparent; border: 2px solid currentColor; border-radius: 8px; padding: .35rem .5rem; min-height: 44px; }
 .mutu option { color: #10312F; background: #fff; }
@@ -150,29 +147,23 @@ h3 { font: 750 1.5rem/1.15 var(--judul); font-stretch: 105%; letter-spacing: -.0
 .aplikasi-daftar .app:nth-child(6n + 4) { grid-template-columns: 1fr 1.45fr; }
 .app:nth-child(6n + 4) .app-panel { order: 2; }
 .app:is(:nth-child(3n + 1), :last-child:nth-child(3n + 2)) h3 { font-size: clamp(2rem, 1.3rem + 2.4vw, 3.5rem); font-stretch: 115%; }
-.app-panel {
-  position: relative; display: block; width: 100%; aspect-ratio: 4 / 3; overflow: clip;
-  border-radius: 24px; background: var(--w-karya);
-}
-.app-panel img {
-  position: absolute; left: 50%; top: 13%; translate: -50% 0;
-  max-width: 82%; width: auto; height: 118%; object-fit: contain; object-position: top;
-  filter: drop-shadow(0 14px 18px rgb(16 49 47 / .28));
-  transition: scale .6s var(--pegas); transform-origin: 50% 30%;
-}
-.app-panel img.lebar { top: 50%; translate: -50% -50%; width: 88%; max-width: 88%; height: auto; border-radius: 10px; transform-origin: center; }
-.app-panel img.penuh { inset: 0; translate: none; width: 100%; max-width: none; height: 100%; object-fit: cover; filter: none; transform-origin: center; }
-.app-panel:hover img { scale: 1.035; }
+.app-panel { display: grid; justify-items: start; width: 100%; }
+.app-panel img { transition: scale .6s var(--pegas); }
+.app-panel img.lebar { width: 100%; height: auto; border-radius: 16px; box-shadow: 0 22px 44px -18px rgb(16 49 47 / .5); }
+/* Gambar tegak diberi bingkai ponsel. */
+.app-panel img.tegak, .detail-gambar img.tegak { width: auto; border: 7px solid var(--tinta); border-radius: 34px; box-shadow: 0 22px 44px -18px rgb(16 49 47 / .55); }
+.app-panel img.tegak { height: clamp(24rem, 68svh, 38rem); }
+.app-panel:hover img { scale: 1.02; }
 .app-teks { display: grid; gap: .6rem; }
 .app-teks .platform { color: var(--tinta-lembut); }
 .app-teks .aksi { margin-top: .75rem; margin-left: -.1rem; }
 .aksi > .suka:first-child { margin-left: -.85rem; }
 
 /* ---------- Musik ---------- */
-.musik { background: var(--kuning); padding: clamp(4rem, 9vw, 8rem) var(--tepi); }
+.musik { padding: clamp(2rem, 5vw, 4rem) var(--tepi) clamp(5rem, 10vw, 9rem); }
 .musik-daftar { margin-top: clamp(2rem, 5vw, 4rem); display: grid; gap: clamp(2.25rem, 4vw, 3.25rem); }
 .lagu { display: grid; grid-template-columns: clamp(7rem, 13vw, 11rem) minmax(0, 1fr); gap: 1rem clamp(1.25rem, 3vw, 2.5rem); align-items: center; }
-.sampul { position: relative; display: block; width: 100%; aspect-ratio: 1; border-radius: 14px; overflow: clip; background: var(--w-karya); }
+.sampul { position: relative; display: block; width: 100%; aspect-ratio: 1; border-radius: 14px; overflow: clip; background: var(--panel); }
 .sampul img { width: 100%; height: 100%; object-fit: cover; }
 .sampul .bulat {
   position: absolute; right: 8%; bottom: 8%; width: 48px; height: 48px; border-radius: 50%;
@@ -190,12 +181,8 @@ h3 { font: 750 1.5rem/1.15 var(--judul); font-stretch: 105%; letter-spacing: -.0
 .gelombang input:disabled { cursor: default; }
 .gelombang:has(input:focus-visible) { outline: 3px solid var(--tinta); outline-offset: 4px; border-radius: 4px; }
 
-/* ---------- Kontak ---------- */
-.kontak { padding: clamp(4rem, 9vw, 7rem) var(--tepi) 9rem; }
-.kontak ul { display: flex; flex-wrap: wrap; gap: .5rem 2.25rem; margin-top: 1.75rem; font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem); font-weight: 600; }
-.kontak li a { display: inline-block; padding: .35rem 0; text-decoration-thickness: 2px; }
-.kontak li a:hover { text-decoration-thickness: 5px; }
-.mode-contoh { color: var(--tinta-lembut); margin-top: 2.5rem; max-width: 60ch; }
+.mode-contoh { color: var(--tinta-lembut); padding: 0 var(--tepi) 7rem; max-width: 70ch; }
+.penutup { display: none; }
 
 /* ---------- Pemutar ---------- */
 .pemutar {
@@ -224,11 +211,11 @@ h3 { font: 750 1.5rem/1.15 var(--judul); font-stretch: 105%; letter-spacing: -.0
 }
 .detail[open] { display: grid; grid-template-columns: 1fr 1.15fr; }
 .detail::backdrop { background: rgb(16 49 47 / .6); }
-.detail-gambar { position: relative; background: var(--w-karya); overflow: clip; }
+.detail-gambar { position: relative; background: var(--bodi); overflow: clip; }
 .detail-gambar img { position: absolute; inset: 0; margin: auto; max-width: 82%; max-height: 86%; }
-.detail-gambar img:is(.lebar, .penuh) { max-width: 90%; border-radius: 10px; }
+.detail-gambar img.lebar { max-width: 90%; border-radius: 10px; }
 .detail-gambar.penuh { display: grid; place-items: center; }
-.detail-gambar.penuh img { position: static; width: 74%; border-radius: 14px; }
+.detail-gambar.penuh img { position: static; width: 74%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; }
 .detail-isi { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: clamp(1.5rem, 3vw, 2.5rem); display: flex; flex-direction: column; gap: 1.25rem; }
 .detail-isi h2 { font-size: clamp(2rem, 1.5rem + 1.6vw, 3rem); font-stretch: 110%; padding-right: 3.25rem; }
 .detail-isi .cerita { white-space: pre-line; max-width: 58ch; }
@@ -268,8 +255,6 @@ h3 { font: 750 1.5rem/1.15 var(--judul); font-stretch: 105%; letter-spacing: -.0
   .mesin { width: 100%; max-width: 34rem; border-radius: 26px; }
   .pad-nama { font-size: clamp(.72rem, 3.1vw, .95rem); }
   .pad .ikon { width: 1.15rem; }
-  .tentang { grid-template-columns: minmax(0, 1fr); }
-  .tentang-foto { height: 60svh; }
   .aplikasi-daftar { grid-template-columns: minmax(0, 1fr); }
   .aplikasi-daftar .app:nth-child(n) { display: flex; flex-direction: column; align-items: stretch; gap: 1.5rem; }
   .aplikasi-daftar .app:nth-child(n) .app-panel { order: 0; }
