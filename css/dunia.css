@@ -1,78 +1,78 @@
-/* Tata letak saat dunia 3D aktif. Kelas "tiga-d" dipasang js/app.js setelah 3D siap. */
-html.tiga-d { background: #12393A; }
-canvas.dunia { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; opacity: 0; display: block; }
+/* Tata letak saat panggung 3D aktif. Kelas "tiga-d" dipasang js/app.js.
+   Urutan lapisan: dinding, nama raksasa, kanvas 3D, lalu teks dan tombol. */
+canvas.dunia { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; display: block; pointer-events: none; }
 
-.tiga-d body { color: #EEF6F2; }
-.tiga-d :is(.pembuka, main) { --tinta: #EEF6F2; --kertas: #10312F; --tinta-lembut: #C9DDD6; }
-.tiga-d :is(.pembuka, main) .tombol:hover { background: #fff; }
-.tiga-d main .tombol.garis:hover, .tiga-d main :is(.suka, .buka-komentar):hover { background: rgb(255 255 255 / .16); }
-.tiga-d :is(h1, h2, h3, p, .menu a, .aksi) { text-shadow: 0 1px 18px rgb(6 26 27 / .55); }
-.tiga-d .tombol { text-shadow: none; }
+.tiga-d :is(.ajakan, .tentang > p, .musik > h2, .musik-daftar) { position: relative; z-index: 2; }
 
-/* Pembuka: papan HTML menjadi bidang sentuh tak terlihat di atas mesin 3D. */
-.tiga-d .pembuka { min-height: 125svh; grid-template-rows: 4.5rem calc(100svh - 8rem); align-content: start; }
-.tiga-d .menu { position: relative; z-index: 2; align-items: center; padding: 0; }
-.tiga-d .mesin { background: none; box-shadow: none; padding: 0; width: 100%; height: 100%; position: relative; touch-action: pan-y; }
-.tiga-d .layar { position: absolute; right: 0; bottom: 0; min-height: 0; padding: 0; margin: 0; background: none; box-shadow: none; }
-.tiga-d .layar-teks { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.tiga-d .layar-tombol { background: #A9D6C4; color: #10312F; padding: .7rem 1.2rem; }
-.tiga-d .layar-tombol:hover { background: #C5EADB; }
-/* Tombol pad tetap ada untuk keyboard dan pembaca layar. */
-.tiga-d .pad-grid { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.tiga-d .pad-grid:focus-within { width: 13rem; height: auto; overflow: visible; clip-path: none; }
+.tiga-d .pembuka { height: 100svh; min-height: 34rem; padding-top: 13vh; }
+.tiga-d .penutup { height: 100svh; min-height: 34rem; padding-top: 13vh; margin-top: 12vh; }
+.tiga-d .sosok { display: block; position: absolute; top: 12vh; height: 74vh; width: 2px; pointer-events: none; }
+.tiga-d :is(.pembuka, .penutup) .ajakan { max-width: min(27rem, 27vw); }
 
-/* Setiap karya menempati satu layar, teks di satu sisi dan benda 3D di sisi lain. */
-.tiga-d :is(.aplikasi, .musik) { padding-block: 0; }
-.tiga-d :is(.aplikasi, .musik) > h2 { padding-top: 38svh; font-size: clamp(3.5rem, 1rem + 10vw, 10rem); text-align: center; }
-.tiga-d :is(.aplikasi-daftar, .musik-daftar) { display: block; margin: 0; }
-.tiga-d :is(.app:nth-child(n), .lagu, .tentang) { position: relative; display: flex; flex-direction: row; align-items: center; min-height: 150svh; padding: 0; }
-.tiga-d section.tentang.tentang { padding-inline: var(--tepi); }
-.tiga-d :is(.app-teks, .lagu-isi, .tentang-teks) { position: sticky; top: 50svh; translate: 0 -50%; align-self: flex-start; margin-block: 50svh; width: min(38rem, 42%); isolation: isolate; }
-.tiga-d :is(.app-teks, .lagu-isi, .tentang-teks)::before {
-  content: ""; position: absolute; inset: -8rem -12rem; z-index: -1; pointer-events: none;
-  background: radial-gradient(closest-side, rgb(7 27 28 / .42), rgb(7 27 28 / .24) 55%, transparent);
-}
-.tiga-d [data-sisi="kanan"] > :is(.app-teks, .lagu-isi) { margin-left: auto; }
-.tiga-d .app:nth-child(n) h3, .tiga-d .lagu h3 { font-size: clamp(2.1rem, 1.2rem + 2.9vw, 4.25rem); line-height: 1; margin-bottom: .35rem; }
-.tiga-d .app-teks p, .tiga-d .lagu-kepala p { font-size: 1.1875rem; max-width: 38ch; }
-.tiga-d .lagu-kepala { display: block; }
-.tiga-d .lagu-kepala .aksi { margin: 1.1rem 0 .25rem; }
-.tiga-d .app-panel, .tiga-d .sampul {
-  position: absolute; top: 0; bottom: 0; right: calc(var(--tepi) * -1); width: 54%; height: auto; aspect-ratio: auto;
-  display: block; background: none; border-radius: 0; overflow: visible; order: 0;
-}
-.tiga-d [data-sisi="kanan"] > :is(.app-panel, .sampul) { right: auto; left: calc(var(--tepi) * -1); }
-.tiga-d :is(.app-panel, .sampul) img { visibility: hidden; }
-.tiga-d :is(.app-panel, .sampul):focus-visible { outline-offset: -14px; border-radius: 28px; }
-.tiga-d .sampul .bulat { position: sticky; top: calc(100svh - 9rem); right: auto; bottom: auto; margin: 0 auto; width: 64px; height: 64px; background: #EEF6F2; color: #10312F; }
-.tiga-d .penutup { display: block; height: 130svh; }
+.tiga-d .penutup .sosok { height: min(66vh, 50vw); }
+.tiga-d .tentang { min-height: 150svh; padding-block: 34vh 40vh; }
+.tiga-d .tentang > p { max-width: min(19ch, 54vw); }
+.tiga-d .tentang .sosok { right: 24vw; left: auto; top: 30vh; height: 76vh; }
 
-/* Detail: panel di sisi teks, benda 3D tetap terlihat. */
-.tiga-d .detail { width: min(38rem, 46vw); height: calc(100dvh - 3rem); margin: 1.5rem auto 1.5rem 1.5rem; color: #10312F; view-transition-name: none; }
-.tiga-d .detail[data-sisi="kanan"] { margin: 1.5rem 1.5rem 1.5rem auto; }
+/* Aplikasi: menempel di layar, gulirannya memutar perangkat. */
+.tiga-d .aplikasi { padding: 0; height: calc(100svh + (var(--jumlah) - 1) * 85svh); }
+.tiga-d .lekat { position: sticky; z-index: 2; top: 0; height: 100svh; display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); grid-template-rows: auto 1fr; column-gap: 2vw; padding: 5.75rem var(--tepi) 2rem; }
+.tiga-d .aplikasi h2 { font-size: clamp(2.5rem, 1rem + 5vh, 5rem); }
+.tiga-d .aplikasi-daftar { display: flex; flex-direction: column; justify-content: center; gap: clamp(.35rem, 1.4vh, .9rem); margin: 0; min-height: 0; }
+.tiga-d .app { display: block; }
+.tiga-d .app.jauh { display: none; }
+.tiga-d .app-panel { display: none; }
+.tiga-d .aplikasi-daftar h3 { font-size: clamp(1.5rem, .8rem + 3.2vh, 2.9rem); line-height: 1.02; }
+.tiga-d .app-judul { opacity: .42; padding: .2rem 0; min-height: 44px; transition: opacity .3s, translate .5s var(--licin); text-wrap: balance; }
+.tiga-d .app-judul:hover { opacity: .75; }
+.tiga-d .app.aktif .app-judul { opacity: 1; }
+.tiga-d .app-isi { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .55s var(--licin), opacity .3s; }
+.tiga-d .app-isi > div { overflow: hidden; margin: 0 -.5rem; padding: 0 .5rem; }
+.tiga-d .app.aktif .app-isi { grid-template-rows: 1fr; opacity: 1; transition-delay: 0s, .15s; }
+.tiga-d .app-teks { padding: .4rem 0 1.1rem; font-size: 1.125rem; }
+.tiga-d .app-teks .aksi { gap: .4rem; }
+.tiga-d .app-teks .tombol { padding-inline: 1.15rem; }
+.tiga-d .app-teks :is(.suka, .buka-komentar) { padding-inline: .6rem; }
+.tiga-d .panggung { display: block; grid-column: 2; grid-row: 1 / -1; border-radius: 32px; }
+.tiga-d .panggung:focus-visible { outline-offset: -8px; }
+
+/* Musik: daftar lagu di kiri, piringan 3D menempel di kanan. */
+.tiga-d .musik { display: grid; grid-template-columns: minmax(0, 52fr) minmax(0, 48fr); column-gap: 3vw; align-items: start; padding-top: 24vh; padding-bottom: 34vh; }
+.tiga-d .musik > h2 { grid-column: 1; }
+.tiga-d .musik-daftar { grid-column: 1; }
+.tiga-d .panggung-musik { display: block; grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 12vh; height: 76vh; }
+
+/* Detail: panel di sisi daftar, perangkat 3D tetap terlihat. */
+.tiga-d .detail { width: min(40rem, 47vw); height: calc(100dvh - 2rem); margin: 1rem auto 1rem 1rem; view-transition-name: none; box-shadow: 0 30px 80px -30px rgb(17 18 58 / .55); }
 .tiga-d .detail[open] { display: grid; grid-template-columns: minmax(0, 1fr); }
 .tiga-d .detail-gambar { display: none; }
 .tiga-d .detail::backdrop { background: transparent; }
-.tiga-d .detail :is(h2, h3, p) { text-shadow: none; }
 
 @media (max-width: 860px), (max-aspect-ratio: 95/100) {
-  .tiga-d .pembuka { grid-template-rows: auto auto minmax(20rem, 1fr); row-gap: 1.25rem; min-height: 120svh; }
-  .tiga-d .sapaan { order: 3; align-self: end; }
-  .tiga-d .mesin { order: 2; max-width: none; height: 52svh; }
-  .tiga-d .layar { right: 50%; translate: 50% 0; bottom: -1rem; }
-  .tiga-d .kalimat { margin-top: 1rem; }
-  .mutu { font-size: 0; gap: 0; }
-  .mutu select { font-size: .95rem; padding: .3rem; }
-  .menu { gap: .9rem; align-items: center; font-size: .95rem; }
-  .tiga-d :is(.app-teks, .lagu-isi, .tentang-teks) { width: 100%; top: auto; bottom: 7svh; translate: none; align-self: flex-end; margin-block: 0 7svh; }
-  .tiga-d .lagu-isi { bottom: 6.5rem; margin-bottom: 6.5rem; display: block; }
-  .tiga-d .lagu-kepala { display: block; }
-  .tiga-d :is(.app-teks, .lagu-isi, .tentang-teks)::before { inset: -4rem calc(var(--tepi) * -1) -8svh; background: linear-gradient(transparent, rgb(7 27 28 / .72) 30%); }
-  .tiga-d .app:nth-child(n), .tiga-d .lagu { align-items: stretch; }
-  .tiga-d :is(.app-panel, .sampul):is(*, [data-sisi="kanan"] > *) { left: 0; right: 0; width: 100%; bottom: 45svh; }
-  .tiga-d .sampul .bulat { top: 44svh; }
-  .tiga-d .detail, .tiga-d .detail[data-sisi="kanan"] { width: 100%; height: 58dvh; margin: 42dvh 0 0; border-radius: 26px 26px 0 0; max-width: 100%; }
-  .tiga-d .detail-isi { padding-top: 1.25rem; }
+  .tiga-d :is(.pembuka, .penutup) { padding-top: 5.25rem; }
+  .tiga-d :is(.pembuka, .penutup) .sosok { top: 27vh; height: 43vh; }
+  .tiga-d :is(.pembuka, .penutup) .ajakan { max-width: 34rem; align-self: stretch; }
+  .tiga-d .pembuka .ajakan { padding-top: 0; }
+  .tiga-d .tentang { min-height: 170svh; padding-block: 20vh 0; }
+  .tiga-d .tentang > p { max-width: 22ch; }
+  .tiga-d .tentang .sosok { right: 50%; top: auto; bottom: 16vh; height: 54vh; }
+  .tiga-d .lekat { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; padding: 4.75rem var(--tepi) 1.5rem; }
+  .tiga-d .aplikasi h2 { font-size: 2.25rem; }
+  .tiga-d .panggung { grid-column: 1; grid-row: 2; }
+  .tiga-d .aplikasi-daftar { grid-row: 3; min-height: 17rem; justify-content: flex-start; }
+  .tiga-d .app:not(.aktif) { display: none; }
+  .tiga-d .aplikasi-daftar h3 { font-size: clamp(1.5rem, 6.4vw, 2.5rem); }
+  .tiga-d .app-teks { padding-bottom: 0; font-size: 1.0625rem; }
+  .tiga-d .musik { grid-template-columns: minmax(0, 1fr); padding-top: 16vh; }
+  .tiga-d .panggung-musik { grid-column: 1; grid-row: auto; order: 2; position: relative; top: 0; height: 46vh; }
+  .tiga-d .musik-daftar { order: 3; margin-top: 0; }
+  .tiga-d .detail { width: 100%; height: 60dvh; margin: 40dvh 0 0; border-radius: 28px 28px 0 0; max-width: 100%; }
+  .tiga-d .detail-isi { padding-top: 1.5rem; }
   .tiga-d .detail-isi h2 { padding-right: 3.5rem; }
   .tiga-d .tutup { position: absolute; }
 }
+
+/* Tanpa 3D: nama raksasa menjadi alas pembuka, tanpa ruang kosong untuk foto. */
+html:not(.tiga-d) .pembuka { min-height: 82svh; }
+html:not(.tiga-d) .pembuka .ajakan { order: -1; }
+html:not(.tiga-d) .penutup { min-height: 70svh; }

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-nada="gelap">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,74 +7,80 @@
   <title>Yusuf Ferdyan: aplikasi dan musik</title>
   <meta name="description" content="Portofolio aplikasi dan musik karya Yusuf Ferdyan.">
   <meta property="og:title" content="Yusuf Ferdyan: aplikasi dan musik">
-  <meta name="theme-color" content="#CBD5D1">
+  <meta name="theme-color" content="#3038F0">
   <link rel="icon" href="gambar/ikon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Instrument+Sans:wght@400..700&display=swap">
-  <link rel="stylesheet" href="css/style.css?v=3">
-  <link rel="stylesheet" href="css/dunia.css?v=3">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,200..900&display=swap">
+  <link rel="stylesheet" href="css/style.css?v=4">
+  <link rel="stylesheet" href="css/dunia.css?v=4">
 </head>
 <body>
   <div class="pemuat" id="pemuat">
-    <div class="pemuat-ruang" aria-hidden="true"><div class="pemuat-papan"><i style="--n:0;--d:0"><b></b></i><i style="--n:1;--d:1"><b></b></i><i style="--n:2;--d:2"><b></b></i><i style="--n:3;--d:3"><b></b></i><i style="--n:4;--d:1"><b></b></i><i style="--n:5;--d:2"><b></b></i><i style="--n:6;--d:3"><b></b></i><i style="--n:7;--d:4"><b></b></i><i style="--n:8;--d:2"><b></b></i><i style="--n:9;--d:3"><b></b></i><i style="--n:10;--d:4"><b></b></i><i style="--n:11;--d:5"><b></b></i><i style="--n:12;--d:3"><b></b></i><i style="--n:13;--d:4"><b></b></i><i style="--n:14;--d:5"><b></b></i><i style="--n:15;--d:6"><b></b></i></div></div>
-    <p class="pemuat-teks" role="status"><span id="pemuat-pesan">Memuat</span> <span id="pemuat-persen" aria-hidden="true">0%</span></p>
+    <div class="pemuat-ruang" aria-hidden="true">
+      <div class="pemuat-cincin"></div>
+      <span class="pemuat-persen" id="pemuat-persen">0</span>
+    </div>
+    <p class="pemuat-teks" role="status">Memuat halaman</p>
     <button class="pemuat-lewati" id="pemuat-lewati" type="button" hidden>Buka tanpa 3D</button>
   </div>
+  <script>
+    // Bilah cincin memuat dibuat di sini supaya langsung tampil sebelum skrip lain selesai diunduh.
+    document.querySelector(".pemuat-cincin").innerHTML = Array.from({ length: 32 }, (_, i) => `<i style="--i:${i}"></i>`).join("");
+  </script>
+
   <a class="lewati" href="#isi">Langsung ke isi</a>
+  <div class="latar" aria-hidden="true"></div>
 
-  <header class="pembuka">
-    <nav class="menu" aria-label="Menu utama">
-      <a href="#tentang">Tentang</a>
-      <a href="#aplikasi">Aplikasi</a>
-      <a href="#musik">Musik</a>
-      <label class="mutu" id="mutu" hidden>Tampilan
-        <select id="pilih-mutu">
-          <option value="3d">3D</option>
-          <option value="mati">Tanpa 3D</option>
-        </select>
-      </label>
-    </nav>
+  <nav class="menu" aria-label="Menu utama">
+    <a href="#tentang">Tentang</a>
+    <a href="#aplikasi">Aplikasi</a>
+    <a href="#musik">Musik</a>
+    <button class="saklar" id="saklar-3d" type="button" role="switch" aria-checked="false" aria-label="Tampilan 3D" hidden>3D<span></span></button>
+  </nav>
 
-    <div class="sapaan">
-      <h1 class="nama" id="nama"></h1>
-      <p class="kalimat" id="kalimat"></p>
-    </div>
-
-    <section class="mesin" aria-label="Papan pad: ketuk untuk membunyikan">
-      <div class="layar">
-        <div class="layar-teks" aria-live="polite">
-          <p class="layar-judul" id="layar-judul"></p>
-          <p class="layar-info" id="layar-info"></p>
-        </div>
-        <button class="layar-tombol" id="layar-tombol" type="button"></button>
+  <header class="pembuka" id="awal" data-latar="#3038F0">
+    <h1 class="belah" id="nama"></h1>
+    <div class="sosok" aria-hidden="true"></div>
+    <div class="ajakan">
+      <p id="kalimat"></p>
+      <div class="aksi">
+        <a class="tombol" id="ke-aplikasi" href="#aplikasi">Lihat aplikasi</a>
+        <a class="tombol garis" id="ke-musik" href="#musik" hidden>Dengarkan musik</a>
       </div>
-      <div class="pad-grid" id="pad-grid"></div>
-    </section>
+    </div>
   </header>
 
   <main id="isi">
-    <section class="tentang" id="tentang" aria-labelledby="judul-tentang">
-      <div class="tentang-teks">
-        <h2 id="judul-tentang">Tentang</h2>
-        <p id="teks-tentang"></p>
+    <section class="tentang" id="tentang" data-latar="#3038F0" aria-label="Tentang">
+      <p id="teks-tentang"></p>
+      <div class="sosok" aria-hidden="true"></div>
+    </section>
+
+    <section class="aplikasi" id="aplikasi" data-latar="#DFE3F6" aria-labelledby="judul-aplikasi">
+      <div class="lekat">
+        <h2 id="judul-aplikasi">Aplikasi</h2>
+        <div class="aplikasi-daftar" id="daftar-aplikasi"></div>
+        <button class="panggung" id="panggung" type="button"></button>
       </div>
     </section>
 
-    <section class="aplikasi" id="aplikasi" aria-labelledby="judul-aplikasi">
-      <h2 id="judul-aplikasi">Aplikasi</h2>
-      <div class="aplikasi-daftar" id="daftar-aplikasi"></div>
-    </section>
-
-    <section class="musik" id="musik" aria-labelledby="judul-musik">
+    <section class="musik" id="musik" data-latar="#12133A" aria-labelledby="judul-musik">
       <h2 id="judul-musik">Musik</h2>
       <ol class="musik-daftar" id="daftar-musik"></ol>
+      <div class="panggung-musik" id="panggung-musik" aria-hidden="true"></div>
+    </section>
+
+    <section class="penutup" id="penutup" data-latar="#FF5B22" aria-labelledby="terima-kasih">
+      <h2 class="belah" id="terima-kasih" aria-label="Terima kasih"><span aria-hidden="true">Terima</span><span aria-hidden="true">kasih</span></h2>
+      <div class="sosok" aria-hidden="true"></div>
+      <div class="ajakan">
+        <p>Kalau ada karya yang kamu suka, beri hati atau tulis komentar di halamannya.</p>
+        <div class="aksi"><a class="tombol" href="#awal">Kembali ke atas</a></div>
+        <p class="mode-contoh" id="mode-contoh" hidden>Mode contoh: like, komentar, dan jumlah unduhan lagu hanya tersimpan di browser ini.</p>
+      </div>
     </section>
   </main>
-
-  <p class="mode-contoh" id="mode-contoh" hidden>Mode contoh: like, komentar, dan jumlah unduhan lagu hanya tersimpan di browser ini.</p>
-  <!-- Ruang untuk pemandangan matahari terbenam di akhir dunia 3D -->
-  <div class="penutup" id="penutup" aria-hidden="true"></div>
 
   <aside class="pemutar" id="pemutar" aria-label="Pemutar musik" inert></aside>
   <dialog class="detail" id="detail" aria-labelledby="detail-judul"></dialog>
@@ -82,11 +88,11 @@
 
   <noscript><style>.pemuat { display: none !important; }</style><p style="padding:2rem">Aktifkan JavaScript di browser untuk melihat karya di halaman ini.</p></noscript>
 
-  <script src="js/isi.js?v=3"></script>
-  <script src="js/koneksi.js?v=3"></script>
-  <script src="js/data.js?v=3"></script>
-  <script src="js/suara.js?v=3"></script>
-  <script src="js/3d/gerak.js?v=3"></script>
-  <script src="js/app.js?v=3"></script>
+  <script src="js/isi.js?v=4"></script>
+  <script src="js/koneksi.js?v=4"></script>
+  <script src="js/data.js?v=4"></script>
+  <script src="js/suara.js?v=4"></script>
+  <script src="js/3d/gerak.js?v=4"></script>
+  <script src="js/app.js?v=4"></script>
 </body>
 </html>

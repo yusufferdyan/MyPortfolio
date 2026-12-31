@@ -240,7 +240,7 @@
       },
       h("label", {}, "Nama", h("small", {}, "Tampil sangat besar, paling bagus satu sampai tiga kata."), nama),
       h("label", {}, "Kalimat pembuka", kalimat),
-      h("label", {}, "Tentang", h("small", {}, "Tampil di samping foto 3D."), tentang),
+      h("label", {}, "Tentang", h("small", {}, "Tampil besar di samping fotomu pada mode 3D."), tentang),
       galat, simpan),
     ];
   }
@@ -272,7 +272,7 @@
     const tambah = h("button", { class: "tombol", type: "button", disabled: isi.foto.length >= 6, onclick: () => input.click() }, "Tambah foto");
     return [
       h("div", { class: "ruang-kepala" }, h("h2", {}, "Foto"), tambah, input),
-      h("p", { class: "petunjuk" }, "Foto berlatar transparan (PNG atau WebP) tampil di dunia 3D dan bergantian maju. Paling pas tiga foto, paling banyak enam."),
+      h("p", { class: "petunjuk" }, "Foto berlatar transparan (PNG atau WebP) muncul dari dalam cincin 3D dan berganti setiap beberapa detik. Foto pertama tampil di pembuka, foto kedua di bagian Terima kasih. Paling banyak enam foto."),
       isi.foto.length
         ? h("ul", { class: "daftar" }, isi.foto.map((f, i) => h("li", {},
           h("div", { class: "kecil" }, h("img", { src: f.gambar, alt: "" })),

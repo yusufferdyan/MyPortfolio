@@ -57,7 +57,7 @@ Buka `https://yusufferdyan.github.io/MyPortfolio/admin.html`, lalu masuk.
 
 - **Aplikasi** dan **Musik**: tambah, ubah, urutkan, hapus. Gambar otomatis diperkecil sebelum diunggah.
   Sampul lagu otomatis dipotong persegi dari tengah.
-- **Foto**: tambah, urutkan, atau hapus foto di dunia 3D. Fotonya harus sudah berlatar transparan (PNG atau WebP).
+- **Foto**: tambah, urutkan, atau hapus foto di mode 3D. Fotonya harus sudah berlatar transparan (PNG atau WebP).
 - **Profil**: nama, kalimat pembuka, dan teks Tentang.
 - **Komentar**: sembunyikan atau hapus. Komentar baru langsung tampil tanpa menunggu persetujuan.
 
@@ -66,11 +66,14 @@ karena layanan itu tidak membaca isi CMS.
 
 ## 5. Tampilan 3D
 
-- Karya dari CMS otomatis menempel di dunia 3D: gambar tegak tampil di ponsel, gambar mendatar di monitor, lagu di piringan hitam.
-  Untuk hasil paling tajam, unggah screenshot selebar 2000 piksel atau lebih.
-- Menu **Tampilan** di kanan atas berisi "3D" dan "Tanpa 3D". Mode 3D menyesuaikan mutu dengan kemampuan perangkat.
+- Karya dari CMS otomatis tampil dalam 3D: gambar tegak di ponsel, gambar mendatar di monitor, sampul lagu di piringan hitam.
+  Untuk hasil paling tajam, unggah screenshot selebar 1200 piksel atau lebih.
+- Di bagian Aplikasi, gulir halaman untuk berpindah dari satu aplikasi ke aplikasi berikutnya, atau klik namanya.
+- Fotomu muncul dari dalam cincin dan berganti setiap 7 detik. Klik fotonya untuk mengganti lebih cepat.
+  Foto pertama tampil di pembuka, foto kedua di bagian Terima kasih. Foto hanya tampil di mode 3D.
+- Benda yang melayang bisa diklik. Tiap benda punya nadanya sendiri.
+- Tombol **3D** di menu atas mematikan dan menyalakan 3D. Ketajaman turun sendiri di perangkat yang kewalahan.
   Pengunjung yang mematikan animasi di perangkatnya mendapat versi tanpa 3D.
-- Foto hanya tampil di mode 3D.
 - 3D hanya berjalan lewat alamat web. Bila `index.html` dibuka langsung dari folder, yang tampil versi biasa.
 - Kode sumbernya ada di folder `sumber/`, hanya diperlukan bila ingin mengubah adegan 3D. Butuh Node.js:
   jalankan `npm install`, lalu `npm run model` untuk model Sculta dan `npm run bangun` untuk adegannya.

@@ -1,27 +1,26 @@
 /* Layar memuat. Dijalankan paling awal supaya kemajuannya terlihat sejak detik pertama. */
 const Pemuat = (() => {
-  const el = document.getElementById("pemuat"), pads = [...el.querySelectorAll("i")], persen = document.getElementById("pemuat-persen");
-  const warna = ["#7FD8A4", "#FFBE2E", "#6DB5F2", "#F7A3C8", "#B9A7F5", "#FF6B4F"];
-  const latar = [...document.querySelectorAll("body > header, body > main")];
+  const el = document.getElementById("pemuat"), bilah = [...el.querySelectorAll("i")], persen = document.getElementById("pemuat-persen");
+  const latar = [...document.querySelectorAll("body > nav, body > header, body > main")];
   latar.forEach((x) => (x.inert = true));
   el.addEventListener("wheel", (e) => e.preventDefault(), { passive: false });   // halaman di baliknya tidak ikut tergulir
   let tuju = 0.05, kini = 0, selesai = false;
   // Angka merayap menuju tahap berikutnya, tetapi tidak pernah melewatinya.
   const jam = setInterval(() => {
-    kini += (tuju - kini) * 0.12;
-    persen.textContent = `${Math.round(kini * 100)}%`;
-    pads.forEach((p, i) => { if (!p.classList.contains("nyala") && kini * 16 > i + 0.4) { p.style.setProperty("--w", warna[(i * 5) % 6]); p.classList.add("nyala"); } });
-  }, 60);
+    kini += (tuju - kini) * 0.16;
+    persen.textContent = Math.round(kini * 100);
+    bilah.forEach((p, i) => p.classList.toggle("nyala", kini * bilah.length > i + 0.3));
+  }, 50);
   return {
-    pesan: (t) => { document.getElementById("pemuat-pesan").textContent = t; },
     maju: (v) => { tuju = Math.max(tuju, v); },
     get selesai() { return selesai; },
     tutup() {
       if (selesai) return;
-      selesai = true; clearInterval(jam); persen.textContent = "100%";
+      selesai = true; clearInterval(jam); persen.textContent = "100";
+      bilah.forEach((p) => p.classList.add("nyala"));
       latar.forEach((x) => (x.inert = false));
       el.classList.add("selesai");
-      setTimeout(() => el.remove(), 900);
+      setTimeout(() => el.remove(), 1000);
     },
   };
 })();
@@ -33,9 +32,6 @@ const Pemuat = (() => {
     ...aplikasi.map((k) => ({ ...k, jenis: "aplikasi", unduh: "", tautan: Data.rapikanUrl(k.tautan) })),
     ...musik.map((k) => ({ ...k, jenis: "musik", unduh: k.audio })),
   ];
-  // Warna pad dan nuansa cahaya dibagi otomatis menurut urutan, tidak diatur per karya.
-  const PALET = ["#7FD8A4", "#FFBE2E", "#6DB5F2", "#F7A3C8", "#B9A7F5", "#FF6B4F"];
-  karya.forEach((k, i) => { k.warna = PALET[i % PALET.length]; });
   const cari = (id) => karya.find((k) => k.id === id);
   const $ = (id) => document.getElementById(id);
   const tenang = matchMedia("(prefers-reduced-motion: reduce)");
@@ -108,7 +104,6 @@ const Pemuat = (() => {
         ? `Diunduh ${format.format(s.unduhan)} kali oleh ${format.format(s.orang)} orang` : "Belum ada yang mengunduh";
       else putarAngka(el, format.format(s[b]));
     });
-    segarkanLayar();
   }
   async function muatStatistik() {
     try {
@@ -142,7 +137,7 @@ const Pemuat = (() => {
   function percik(el) {
     if (tenang.matches) return;
     el.classList.remove("denyut"); void el.offsetWidth; el.classList.add("denyut");
-    const warna = ["#FF6B4F", "#6DB5F2", "#F7A3C8", "#7FD8A4", "#B9A7F5", "#10312F"];
+    const warna = ["#FF5B22", "#3038F0", "#C9CEFF"];
     for (let i = 0; i < 12; i++) {
       const p = h("i", { class: "percik" });
       p.style.background = warna[i % warna.length];
@@ -188,168 +183,32 @@ const Pemuat = (() => {
   }
   const teksUnduhan = (k) => k.jenis === "musik" && h("p", { class: "jumlah-unduh", "data-karya": k.id, "data-stat": "unduhan" });
 
-  /* ---------- Judul yang melar mengikuti pad ---------- */
-  const baris = [];
+  /* ---------- Judul raksasa yang terbelah di kiri dan kanan sosok ---------- */
   function buatJudul() {
-    const el = $("nama");
-    el.setAttribute("aria-label", nama);
-    for (const kata of nama.trim().split(/\s+/)) {
-      const huruf = [...kata].map((c) => ({ el: h("span", { class: "huruf" }, c), w: 100, v: 0, tuju: 100 }));
-      el.append(h("span", { class: "baris", "aria-hidden": "true" }, huruf.map((x) => x.el)));
-      baris.push(huruf);
-    }
+    const kata = nama.trim().split(/\s+/), tengah = Math.ceil(kata.length / 2);
+    const belah = kata.length > 1 ? [kata.slice(0, tengah).join(" "), kata.slice(tengah).join(" ")] : [nama];
+    $("nama").setAttribute("aria-label", nama);
+    $("nama").append(...belah.map((k) => h("span", { "aria-hidden": "true" }, k)));
     $("kalimat").textContent = kalimat;
+    if (musik.length) $("ke-musik").hidden = false;
+    if (!aplikasi.length) $("ke-aplikasi").hidden = true;
   }
+  const tegak = () => innerWidth <= 860 || innerWidth / innerHeight < 0.95;
   function pasJudul() {
-    const el = $("nama"), lebar = el.parentElement.clientWidth;
-    baris.flat().forEach((x) => x.el.style.setProperty("--w", 100));
-    el.style.fontSize = "100px";
-    const terlebar = Math.max(...[...el.children].map((b) => b.getBoundingClientRect().width));
-    const tinggi = innerWidth > 860 ? (innerHeight * 0.6) / (baris.length * 0.82) : 999;
-    el.style.fontSize = Math.min((lebar * 0.94 / terlebar) * 100, tinggi, 300) + "px";
-    baris.flat().forEach((x) => x.el.style.setProperty("--w", x.w.toFixed(1)));
-  }
-  let bergerak = false, saatLalu = 0;
-  function pegas(kini) {
-    // Langkah tetap 1/60 detik supaya gerakannya sama di layar 60 Hz maupun 120 Hz.
-    const langkah = Math.min(12, Math.floor((kini - saatLalu) / (1000 / 60)));
-    saatLalu += langkah * (1000 / 60);
-    if (kini - saatLalu > 200) saatLalu = kini;
-    let diam = true;
-    for (const x of baris.flat()) {
-      for (let n = 0; n < langkah; n++) {
-        x.v = (x.v + (x.tuju - x.w) * 0.2) * 0.76;
-        x.w += x.v;
-      }
-      if (Math.abs(x.v) > 0.05 || Math.abs(x.tuju - x.w) > 0.2) diam = false;
-      else { x.w = x.tuju; x.v = 0; }
-      x.el.style.setProperty("--w", Math.max(50, Math.min(150, x.w)).toFixed(1));
-    }
-    bergerak = !diam;
-    if (bergerak) requestAnimationFrame(pegas);
-  }
-  function gerakkan() {
-    if (bergerak) return;
-    bergerak = true;
-    saatLalu = performance.now();
-    requestAnimationFrame(pegas);
-  }
-  function melar(i) {
-    if (tenang.matches) return;
-    const huruf = baris[Math.floor(i / 4) % baris.length], pusat = ((i % 4) / 3) * (huruf.length - 1);
-    huruf.forEach((x, n) => { x.tuju = 78 + 72 * Math.exp(-((n - pusat) ** 2) / 0.9); });
-    gerakkan();
-    clearTimeout(huruf.jeda);
-    huruf.jeda = setTimeout(() => { huruf.forEach((x) => (x.tuju = 100)); gerakkan(); }, 150);
-  }
-
-  /* ---------- Papan pad ---------- */
-  const tuts = "1234qwerasdfzxcv";
-  const letak = [0, 5, 10, 15, 3, 6, 9, 12, 1, 7, 8, 14, 2, 4, 11, 13];
-  const pads = [];
-  let dipilih = null;
-
-  function buatPad() {
-    const isi = {};
-    // Selang-seling aplikasi dan musik supaya keduanya tersebar di papan.
-    const urut = [];
-    for (let i = 0; i < Math.max(aplikasi.length, musik.length); i++) {
-      if (aplikasi[i]) urut.push(cari(aplikasi[i].id));
-      if (musik[i]) urut.push(cari(musik[i].id));
-    }
-    urut.slice(0, 16).forEach((k, n) => { isi[letak[n]] = k; });
-    let sudahBunyi = false;
-    for (let i = 0; i < 16; i++) {
-      const k = isi[i];
-      const el = h("button", {
-        class: "pad", type: "button", "aria-label": k ? `Pad ${k.nama}` : `Pad bunyi ${i + 1}`,
-        // Mouse berbunyi saat ditekan. Sentuhan menunggu ketukan supaya menggulir halaman tidak ikut berbunyi.
-        onpointerdown: (e) => { if (e.pointerType === "mouse" && e.button === 0) { sudahBunyi = true; pukul(i); } },
-        onclick: () => { if (!sudahBunyi) pukul(i); sudahBunyi = false; },
-      }, k && ikon(k.jenis), k && h("span", { class: "pad-nama" }, k.nama));
-      if (k) el.style.setProperty("--p", k.warna);
-      pads.push({ el, karya: k });
-      $("pad-grid").append(el);
+    for (const el of document.querySelectorAll(".belah")) {
+      const ruang = el.parentElement, gaya = getComputedStyle(ruang), lebar = ruang.clientWidth - parseFloat(gaya.paddingLeft) - parseFloat(gaya.paddingRight);
+      const kata = [...el.children], sosok = ruang.querySelector(".sosok");
+      el.style.fontSize = "100px";
+      const w = kata.map((k) => k.getBoundingClientRect().width / 100);
+      // Celah di antara dua kata pas untuk kepala. Di layar tegak kedua kata bertumpuk.
+      const bertumpuk = tegak(), ada = tigaD() && foto.length && !bertumpuk && kata.length > 1;
+      const celah = ada ? sosok.clientHeight * 0.265 : 0;
+      const besar = bertumpuk ? Math.min(lebar / Math.max(...w), innerHeight * 0.17) : Math.min((lebar - celah) / (w.reduce((a, b) => a + b, 0) + (ada ? 0 : 0.24 * (kata.length - 1))), innerHeight * 0.46);
+      el.style.fontSize = `${besar}px`;
+      el.style.columnGap = ada ? `${celah}px` : "0.24em";
+      if (tigaD() && sosok) sosok.style.left = ada ? `${el.offsetLeft + w[0] * besar + celah / 2}px` : "50%";
     }
   }
-  function nyala(i, lama = 110) {
-    const { el } = pads[i];
-    el.classList.add("kena");
-    clearTimeout(el.jeda);
-    el.jeda = setTimeout(() => el.classList.remove("kena"), lama);
-  }
-  function pukul(i, otomatis) {
-    Suara.pad(i);
-    kabarkan("pukul", { i });
-    nyala(i);
-    melar(i);
-    if (otomatis) return;
-    hentikanPola();
-    dipilih = pads[i].karya || null;
-    pads.forEach((p) => p.el.classList.toggle("pilih", Boolean(dipilih) && p.karya === dipilih));
-    segarkanLayar();
-  }
-  function segarkanLayar() {
-    const judul = $("layar-judul"), info = $("layar-info"), tombol = $("layar-tombol");
-    let berubah = false;
-    const tulis = (el, t) => { if (el.textContent !== t) { el.textContent = t; berubah = true; } };
-    if (dipilih) {
-      const s = ambil(dipilih.id);
-      tulis(judul, dipilih.nama);
-      tulis(info, statSiap ? `${format.format(s.suka)} suka, ${dipilih.jenis === "musik" ? `${format.format(s.unduhan)} unduhan` : `${format.format(s.komentar)} komentar`}` : dipilih.ringkas);
-      tulis(tombol, dipilih.jenis === "musik" ? "Putar lagu" : "Lihat aplikasi");
-    } else {
-      tulis(judul, "Ketuk padnya");
-      tulis(info, "Yang berwarna berisi karya, sisanya bunyi.");
-      tulis(tombol, pola ? "Hentikan" : "Mainkan ritme");
-    }
-    if (berubah) kabarkan("layar");
-  }
-  $("layar-tombol").addEventListener("click", () => {
-    if (!dipilih) return pola ? hentikanPola() : mainkanPola();
-    if (dipilih.jenis === "musik") putar(dipilih.id, true);
-    else bukaDetail(dipilih.id, document.querySelector(`[data-panel="${dipilih.id}"]`));
-  });
-
-  let pola = null;
-  const ketukan = [
-    [12, 8], [14], [14, 5], [], [13, 14], [10], [14], [3],
-    [12, 14, 6], [12], [14], [5], [13, 15], [14, 9], [14, 0], [10],
-  ];
-  function mainkanPola() {
-    audio.pause();
-    Suara.siap();
-    let n = 0;
-    const maju = () => {
-      if (n >= ketukan.length * 2) return hentikanPola();
-      ketukan[n++ % ketukan.length].forEach((i) => pukul(i, true));
-    };
-    pola = setInterval(maju, 145);
-    maju();
-    segarkanLayar();
-  }
-  function hentikanPola() {
-    if (!pola) return;
-    clearInterval(pola);
-    pola = null;
-    segarkanLayar();
-  }
-  addEventListener("keydown", (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || $("detail").open) return;
-    if (e.target.closest?.("input, textarea")) return;
-    const i = tuts.indexOf(e.key.toLowerCase());
-    if (e.key.length === 1 && i >= 0) pukul(i);
-  });
-
-  function pembukaan() {
-    if (tenang.matches) return;
-    baris.flat().forEach((x) => { x.w = 50; x.tuju = 50; x.el.style.setProperty("--w", 50); });
-    baris.forEach((b, r) => b.forEach((x, n) => setTimeout(() => { x.tuju = 100; gerakkan(); }, 150 + r * 120 + n * 60)));
-    for (let i = 0; i < 16; i++) setTimeout(() => nyala(i, 160), 200 + ((i % 4) + Math.floor(i / 4)) * 85);
-  }
-
-  // Sisi teks. Perangkat 3D berdiri di sisi sebaliknya.
-  const sisi = (id) => (karya.findIndex((k) => k.id === id) % 2 ? "kanan" : "kiri");
 
   /* ---------- Aplikasi ---------- */
   // Gambar mendatar (tampilan website) dibingkai berbeda dari gambar tegak (layar ponsel).
@@ -361,21 +220,50 @@ const Pemuat = (() => {
     if (el.complete) ukur();
     return el;
   }
+  const elApl = $("aplikasi"), daftarApl = [];
+  let aktif = -1;
   function buatAplikasi() {
     if (!aplikasi.length) return sembunyikan("aplikasi");
-    for (const { id } of aplikasi) {
+    elApl.style.setProperty("--jumlah", aplikasi.length);
+    aplikasi.forEach(({ id }, i) => {
       const k = cari(id);
       const panel = h("button", {
         class: "app-panel", type: "button", "data-panel": id, "aria-label": `Lihat ${k.nama}`,
         onclick: () => bukaDetail(id, panel),
       }, gambarKarya(k, { alt: "", loading: "lazy" }));
-      $("daftar-aplikasi").append(h("article", { class: "app", "data-stasiun": id, "data-sisi": sisi(id) }, panel, h("div", { class: "app-teks" },
-        h("h3", {}, k.nama),
+      const judul = h("button", { class: "app-judul", type: "button", onclick: () => (tigaD() ? keAplikasi(i) : bukaDetail(id, panel)) }, k.nama);
+      const isi = h("div", { class: "app-isi" }, h("div", {}, h("div", { class: "app-teks" },
         h("p", {}, k.ringkas),
         k.platform && h("p", { class: "platform" }, k.platform),
-        h("div", { class: "aksi" }, tombolBuka(k), tombolSuka(k), tombolKomentar(k, () => panel)),
-      )));
-    }
+        h("div", { class: "aksi" }, tombolBuka(k), h("button", { class: "tombol garis", type: "button", "aria-label": `Baca detail ${k.nama}`, onclick: () => bukaDetail(id, panel) }, "Detail"),
+          tombolSuka(k), tombolKomentar(k, () => panel)))));
+      const el = h("article", { class: "app", "data-stasiun": id }, panel, h("h3", {}, judul), isi);
+      daftarApl.push({ el, isi, judul });
+      $("daftar-aplikasi").append(el);
+    });
+    $("panggung").addEventListener("click", () => bukaDetail(aplikasi[aktif].id, $("panggung")));
+  }
+  // Mode 3D: bagian Aplikasi menempel di layar, dan gulirannya memutar roda perangkat dari satu aplikasi ke aplikasi berikutnya.
+  function posisiAplikasi() {
+    const ruang = elApl.offsetHeight - innerHeight, n = aplikasi.length - 1;
+    return n > 0 && ruang > 0 ? Math.min(n, Math.max(0, (-elApl.getBoundingClientRect().top / ruang) * n)) : 0;
+  }
+  function keAplikasi(i, langsung) {
+    const atas = scrollY + elApl.getBoundingClientRect().top, n = aplikasi.length - 1;
+    scrollTo({ top: atas + (n > 0 ? (elApl.offsetHeight - innerHeight) * i / n : 0), behavior: langsung || tenang.matches ? "instant" : "smooth" });
+  }
+  function pilihAplikasi() {
+    if (!aplikasi.length) return;
+    const i = tigaD() ? Math.round(posisiAplikasi()) : -1;
+    if (i === aktif) return;
+    aktif = i;
+    daftarApl.forEach(({ el, isi, judul }, n) => {
+      el.classList.toggle("aktif", n === i);
+      el.classList.toggle("jauh", i >= 0 && aplikasi.length > 5 && Math.abs(n - i) > 2);
+      isi.inert = i >= 0 && n !== i;
+      if (i >= 0) judul.setAttribute("aria-expanded", n === i); else judul.removeAttribute("aria-expanded");
+    });
+    if (i >= 0) $("panggung").setAttribute("aria-label", `Baca detail ${aplikasi[i].nama}`);
   }
   function sembunyikan(id) {
     $(id).hidden = true;
@@ -401,7 +289,7 @@ const Pemuat = (() => {
         oninput: () => { if (kini === id && audio.duration) { audio.currentTime = (geser.value / 1000) * audio.duration; gambar(id); } },
       });
       lagu[id] = { sampul, bulat, kanvas, geser, tinggi: [] };
-      $("daftar-musik").append(h("li", { class: "lagu", "data-stasiun": id, "data-sisi": sisi(id) }, sampul, h("div", { class: "lagu-isi" },
+      $("daftar-musik").append(h("li", { class: "lagu", "data-stasiun": id }, sampul, h("div", { class: "lagu-isi" },
         h("div", { class: "lagu-kepala" },
           h("div", {}, h("h3", {}, k.nama), h("p", {}, k.ringkas), teksUnduhan(k)),
           h("div", { class: "aksi" }, tombolUnduh(k, true), tombolSuka(k), tombolKomentar(k, () => sampul))),
@@ -465,7 +353,6 @@ const Pemuat = (() => {
   function mulaiGambar() { if (!menggambar) { menggambar = true; requestAnimationFrame(putaran); } }
 
   function putar(id, paksa) {
-    hentikanPola();
     pasangPenganalisis();
     if (penganalisis) Suara.siap();
     if (kini !== id) {
@@ -559,19 +446,20 @@ const Pemuat = (() => {
     if (dorong) { history.pushState(null, "", `#karya/${id}`); didorong = true; }
     segarkan(id);
     segarkanPemutar();
-    // Dalam mode 3D, kamera mendekat ke perangkatnya dan panel menempati sisi yang kosong.
-    detail.dataset.sisi = karya.indexOf(k) % 2 ? "kanan" : "kiri";
-    kabarkan("detail", { id });
+    // Dalam mode 3D panel menutupi sisi daftar, sehingga perangkat atau piringannya tetap terlihat.
+    if (tigaD()) {
+      const i = aplikasi.findIndex((x) => x.id === id);
+      if (i >= 0 && (Math.round(posisiAplikasi()) !== i || Math.abs(elApl.getBoundingClientRect().top + (elApl.offsetHeight - innerHeight) * i / Math.max(1, aplikasi.length - 1)) > innerHeight * 0.3)) keAplikasi(i, true);
+      if (i < 0) document.querySelector(`[data-stasiun="${id}"]`).scrollIntoView({ block: "center", behavior: "instant" });
+    }
     transisi(() => detail.showModal(), () => terlihat(asal), gambarDetail);
     if (tigaD() && !tenang.matches) {
-      const arah = innerWidth <= 860 ? { y: ["30%", "0%"] } : { x: [detail.dataset.sisi === "kiri" ? "-18%" : "18%", "0%"] };
-      animate(detail, { ...arah, opacity: [0, 1] }, { type: "spring", stiffness: 120, damping: 20 });
-      animate(detail.querySelectorAll(".detail-isi > *"), { opacity: [0, 1], y: [18, 0] }, { delay: stagger(0.05, { startDelay: 0.12 }), type: "spring", stiffness: 160, damping: 22 });
+      animate(detail, { ...(innerWidth <= 860 ? { y: ["40%", "0%"] } : { x: ["-14%", "0%"] }), opacity: [0, 1] }, { type: "spring", stiffness: 170, damping: 24 });
+      animate(detail.querySelectorAll(".detail-isi > *"), { opacity: [0, 1], y: [22, 0] }, { delay: stagger(0.04, { startDelay: 0.08 }), type: "spring", stiffness: 180, damping: 24 });
     }
   }
   function tutupDetail() {
     if (!detail.open) return;
-    kabarkan("detail", { id: null });
     transisi(() => detail.close(), gambarDetail, () => terlihat(asal));
   }
   function mintaTutup() {
@@ -663,19 +551,58 @@ const Pemuat = (() => {
   }
 
   /* ---------- Tentang ---------- */
+  const kataTentang = [];
   function buatTentang() {
     // Foto hanya tampil di mode 3D. Tanpa teks dan tanpa foto, bagian ini tidak diperlukan.
     if (!tentang && !foto.length) return sembunyikan("tentang");
-    $("teks-tentang").textContent = tentang;
+    for (const kata of tentang.split(/(\s+)/)) {
+      if (!kata.trim()) { $("teks-tentang").append(kata); continue; }
+      const el = h("span", {}, kata);
+      kataTentang.push(el);
+      $("teks-tentang").append(el);
+    }
   }
 
-  /* ---------- Dunia 3D ---------- */
-  const pilihMutu = $("pilih-mutu");
+  /* ---------- Bagian halaman dan warna latarnya ---------- */
+  const daftarBagian = ["awal", "tentang", "aplikasi", "musik", "penutup"].map((n) => ({ n, el: $(n) }));
+  const rgb = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16) / 255);
+  const halus = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  let kiniBagian = { dari: "awal", ke: "awal", p: 0 };
+  function aturLatar() {
+    const ada = daftarBagian.filter((b) => !b.el.hidden);
+    let warna = rgb(ada[0].el.dataset.latar);
+    kiniBagian = { dari: "awal", ke: "awal", p: 0 };
+    for (let i = 1; i < ada.length; i++) {
+      const p = 1 - ada[i].el.getBoundingClientRect().top / innerHeight;    // 0: baru muncul di bawah, 1: memenuhi layar
+      if (p <= 0) break;
+      const ke = rgb(ada[i].el.dataset.latar), t = halus(0, 0.32, p);
+      warna = warna.map((v, k) => v + (ke[k] - v) * t);
+      kiniBagian = { dari: ada[i - 1].n, ke: ada[i].n, p: Math.min(1, p) };
+    }
+    window.Situs.latar = warna;
+    const akar = document.documentElement, depan = ada.find((b) => b.n === (kiniBagian.p > 0.45 ? kiniBagian.ke : kiniBagian.dari));
+    akar.style.setProperty("--latar", `rgb(${warna.map((v) => Math.round(v * 255)).join(" ")})`);
+    // Warna menu dihitung dari terang latarnya, jadi selalu terbaca di tengah pergantian warna.
+    akar.dataset.nada = warna[0] * 0.3 + warna[1] * 0.59 + warna[2] * 0.11 > 0.5 ? "terang" : "gelap";
+    document.querySelectorAll(".menu a").forEach((a) => a.toggleAttribute("data-kini", a.hash === `#${depan.n}`));
+    pilihAplikasi();
+    if (kataTentang.length) {
+      const k = $("teks-tentang").getBoundingClientRect(), maju = tigaD() && !tenang.matches ? halus(0.92, 0.42, (k.top + k.height * 0.25) / innerHeight) * (kataTentang.length + 6) : Infinity;
+      kataTentang.forEach((el, i) => { el.style.opacity = Math.min(1, Math.max(0.22, (maju - i) / 5)); });
+    }
+  }
+  let menunggu = false;
+  const jadwalkan = () => { if (!menunggu) { menunggu = true; requestAnimationFrame(() => { menunggu = false; aturLatar(); }); } };
+  addEventListener("scroll", jadwalkan, { passive: true });
+
+  /* ---------- Panggung 3D ---------- */
+  const saklar = $("saklar-3d");
   let dunia = null;
+  history.scrollRestoration = "manual";   // tinggi halaman berubah saat 3D siap, jadi posisi lama tidak berlaku
   window.Situs = {
-    karya, foto, pad: [],
-    layar: () => ({ judul: $("layar-judul").textContent, info: $("layar-info").textContent }),
-    elemen: (id) => (id === "awal" ? document.querySelector(".pembuka") : id === "tentang" || id === "penutup" ? $(id) : document.querySelector(`[data-stasiun="${id}"]`)),
+    karya, foto, latar: [0.19, 0.22, 0.94],
+    adaTentang: Boolean(tentang || foto.length),
+    bagian: () => kiniBagian, posisiAplikasi,
     // Kekuatan nada per pita, 0 sampai 1. Null bila tidak ada lagu yang bisa dibaca.
     spektrum(n) {
       if (audio.paused || !penganalisis) return null;
@@ -687,93 +614,68 @@ const Pemuat = (() => {
     document.querySelector("canvas.dunia")?.remove();
     document.documentElement.classList.remove("tiga-d");
     dunia = null;
+    pasJudul(); aturLatar();
   }
   async function mulai3D() {
-    try { await siapkan3D(); } finally { if (!Pemuat.selesai) { Pemuat.tutup(); pembukaan(); } }
+    try { await siapkan3D(); } finally {
+      if (!Pemuat.selesai) { Pemuat.tutup(); pembukaan(); }
+      dunia?.siap();
+    }
   }
   async function siapkan3D() {
-    const bisa = location.protocol.startsWith("http") && (navigator.gpu || document.createElement("canvas").getContext("webgl2"));
-    $("mutu").hidden = !bisa;
+    const bisa = location.protocol.startsWith("http") && document.createElement("canvas").getContext("webgl2");
+    saklar.hidden = !bisa;
     let mutu = Data.simpanan.baca("mutu-3d", null);
     if (mutu !== "mati") mutu = !mutu && (tenang.matches || navigator.connection?.saveData) ? "mati" : "3d";
-    pilihMutu.value = mutu;
-    if (!bisa || mutu === "mati") return;
-    Pemuat.pesan("Menyiapkan dunia 3D");
+    const nyala = bisa && mutu !== "mati";
+    saklar.setAttribute("aria-checked", nyala);
+    if (!nyala) return;
     // Setelah beberapa detik, pengunjung boleh memilih langsung membaca tanpa menunggu.
     let batal = false;
     const lewati = $("pemuat-lewati"), jam = setTimeout(() => { lewati.hidden = false; }, 5000);
-    lewati.addEventListener("click", () => { batal = true; pilihMutu.value = "mati"; Pemuat.tutup(); pembukaan(); });
+    lewati.addEventListener("click", () => { batal = true; saklar.setAttribute("aria-checked", false); Pemuat.tutup(); pembukaan(); });
     try {
-      await new Promise((ok, no) => { const s = h("script", { src: "js/3d/dunia.js?v=3", onload: ok, onerror: no }); document.body.append(s); });
-      Pemuat.maju(0.24);
-      const siap3D = await Dunia.mulai({ mutu: "otomatis", wadah: document.body, kabar: Pemuat.maju });
+      await new Promise((ok, no) => { document.body.append(h("script", { src: "js/3d/dunia.js?v=4", onload: ok, onerror: no })); });
+      Pemuat.maju(0.35);
+      // Tata letak 3D dipasang dulu, karena bendanya menempel ke elemen halaman.
+      if (!batal) { document.documentElement.classList.add("tiga-d"); pasJudul(); aturLatar(); }
+      const siap3D = await Dunia.mulai({ wadah: document.body, kabar: Pemuat.maju });
       clearTimeout(jam);
-      if (batal) { siap3D.henti(); siap3D.kanvas.remove(); return; }
+      if (batal) { siap3D.henti(); siap3D.kanvas.remove(); document.documentElement.classList.remove("tiga-d"); pasJudul(); aturLatar(); return; }
       dunia = siap3D;
       window.Situs.dunia = dunia;
-      // Selama 3D disiapkan, tampilan biasa tetap bisa dipakai. Saat berganti, bagian yang sedang dibaca dipertahankan.
-      const kunci = ["awal", "tentang", ...karya.map((k) => k.id), "penutup"];
-      const jarak = (n) => { const e = window.Situs.elemen(n); if (!e || e.hidden) return Infinity; const r = e.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - innerHeight / 2); };
-      const dibaca = scrollY > innerHeight * 0.4 ? kunci.reduce((a, b) => (jarak(b) < jarak(a) ? b : a)) : null;
-      document.documentElement.classList.add("tiga-d");
-      pasJudul();
-      if (dibaca) { const r = window.Situs.elemen(dibaca).getBoundingClientRect(); scrollTo({ top: scrollY + r.top + r.height / 2 - innerHeight / 2, behavior: "instant" }); }
-      dunia.siap();
-      dunia.kanvas.style.opacity = 1;
-      // Dua bingkai pertama digambar dulu di balik layar memuat, baru tirainya dibuka.
-      await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
-      if (detail.open) kabarkan("detail", { id: location.hash.split("/")[1] });
       if (kini) segarkanPemutar();
-      teksMasuk();
       mulaiGambar();
     } catch (e) {
-      console.warn("Dunia 3D tidak bisa dijalankan, memakai tampilan biasa:", e);
+      console.warn("Panggung 3D tidak bisa dijalankan, memakai tampilan biasa:", e);
+      clearTimeout(jam);
       gagal3D();
     }
   }
   document.addEventListener("dunia:gagal", gagal3D);
-  pilihMutu.addEventListener("change", () => { Data.simpanan.tulis("mutu-3d", pilihMutu.value); location.reload(); });
+  saklar.addEventListener("click", () => { Data.simpanan.tulis("mutu-3d", saklar.getAttribute("aria-checked") === "true" ? "mati" : "3d"); location.reload(); });
 
-  // Pad di mesin 3D: posisi penunjuk diterjemahkan ke pad yang ada di bawahnya.
-  const papan = document.querySelector(".mesin");
-  let padMouse = false;
-  papan.addEventListener("pointerdown", (e) => {
-    padMouse = false;
-    if (!dunia || e.pointerType !== "mouse" || e.button !== 0 || e.target.closest("button")) return;
-    const i = dunia.padDi(e);
-    if (i !== null) { padMouse = true; pukul(i); }
-  });
-  papan.addEventListener("click", (e) => {
-    if (!dunia || padMouse || e.target.closest("button")) return;
-    const i = dunia.padDi(e);
-    if (i !== null) pukul(i);
-  });
-  papan.addEventListener("pointermove", (e) => { if (dunia && e.pointerType === "mouse") papan.style.cursor = dunia.padDi(e) === null ? "" : "pointer"; });
-
-  // Judul karya melar dan teksnya menyusul saat kameranya tiba.
-  function teksMasuk() {
+  // Satu gerakan pembuka: kedua kata naik dari bawah garisnya, lalu kalimat dan tombolnya menyusul.
+  function pembukaan() {
     if (tenang.matches) return;
-    inView(".app-teks, .lagu-isi, .tentang-teks, .aplikasi > h2, .musik > h2", (el) => {
-      const judul = el.matches("h2") ? el : el.querySelector("h2, h3");
-      const lain = [...el.querySelectorAll(".app-teks > :not(h3), .lagu-kepala p, .lagu-kepala .aksi, .gelombang, .tentang-teks > p, li")];
-      animate(judul, { fontVariationSettings: ['"wdth" 55', '"wdth" 118'], opacity: [0, 1] }, { type: "spring", stiffness: 110, damping: 13 });
-      if (lain.length) animate(lain, { opacity: [0, 1], x: [el.closest("[data-sisi=kanan]") ? 36 : -36, 0] }, { delay: stagger(0.06, { startDelay: 0.08 }), type: "spring", stiffness: 120, damping: 19 });
-    }, { amount: 0.35 });
+    animate("#nama > span", { y: ["105%", "0%"], clipPath: ["inset(0 -10% 105% -10%)", "inset(0 -10% -20% -10%)"] }, { delay: stagger(0.09, { startDelay: 0.1 }), type: "spring", stiffness: 90, damping: 17 });
+    animate(".ajakan", { opacity: [0, 1], y: [30, 0] }, { delay: 0.55, type: "spring", stiffness: 120, damping: 20 });
   }
 
   /* ---------- Mulai ---------- */
   if (nama) document.title = `${nama}: aplikasi dan musik`;
   buatJudul();
-  buatPad();
-  window.Situs.pad = pads.map((p) => p.karya || null);
   buatTentang();
   buatAplikasi();
   buatMusik();
   $("mode-contoh").hidden = Data.online;
-  segarkanLayar();
+  aturLatar();
   mulaiGambar();
   muatStatistik();
-  ikutiAlamat();
-  addEventListener("resize", () => { pasJudul(); mulaiGambar(); });
-  document.fonts.ready.then(() => { pasJudul(); mulai3D(); });
+  addEventListener("resize", () => { pasJudul(); aturLatar(); mulaiGambar(); });
+  document.fonts.load('800 100px "Mona Sans"').then(() => document.fonts.ready).then(async () => { pasJudul(); await mulai3D();
+    ikutiAlamat();
+    const tuju = daftarBagian.find((b) => `#${b.n}` === location.hash && !b.el.hidden);
+    if (tuju) tuju.el.scrollIntoView({ behavior: "instant" });
+  });
 })();
