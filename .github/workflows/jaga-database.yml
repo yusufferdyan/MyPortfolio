@@ -11,11 +11,13 @@ jobs:
   sapa:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
       - name: Panggil database
+        env:
+          BERKAS: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.event.repository.default_branch || 'main' }}/js/koneksi.js
         run: |
-          URL=$(sed -nE 's/^ *url: *"([^"]*)".*/\1/p' js/koneksi.js)
-          KUNCI=$(sed -nE 's/^ *kunci: *"([^"]*)".*/\1/p' js/koneksi.js)
+          curl --fail --silent --show-error --location --retry 3 "$BERKAS" -o koneksi.js
+          URL=$(sed -nE 's/^ *url: *"([^"]*)".*/\1/p' koneksi.js)
+          KUNCI=$(sed -nE 's/^ *kunci: *"([^"]*)".*/\1/p' koneksi.js)
           if [ -z "$URL" ] || [ -z "$KUNCI" ]; then echo "js/koneksi.js belum diisi, dilewati."; exit 0; fi
           curl --fail --silent --show-error --output /dev/null \
             -H "apikey: $KUNCI" -H "Content-Type: application/json" \
